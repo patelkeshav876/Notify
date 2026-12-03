@@ -5,7 +5,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { AceternityCard } from "../ui/AceternityCard";
 import { SlideTabs } from "../ui/SlideTabs";
 import { formatDate } from "@/lib/utils";
-import { Wrench, Plus, MessageSquare, Sparkles } from "lucide-react";
+import { Wrench, Plus, MessageSquare, Sparkles, Camera } from "lucide-react";
 import type { UserRole } from "@/lib/dbSync";
 
 export interface Complaint {
@@ -15,6 +15,7 @@ export interface Complaint {
   category: string;
   priority: "Normal" | "High" | "Urgent";
   description: string;
+  photoUrl?: string;
   status: "Open" | "In Progress" | "Resolved";
   createdAt: string;
   ownerNote?: string;
@@ -23,7 +24,10 @@ export interface Complaint {
 interface ComplaintsProps {
   complaints: Complaint[];
   role: UserRole;
-  onAddComplaint: (c: Omit<Complaint, "id" | "createdAt" | "status">) => void;
+  onAddComplaint: (
+    c: Omit<Complaint, "id" | "createdAt" | "status">,
+    photoFile?: File | null
+  ) => Promise<void> | void;
   onUpdateStatus: (id: string, status: Complaint["status"], note: string) => void;
 }
 
@@ -42,24 +46,32 @@ export default function ComplaintsHubSection({
   const [category, setCategory] = useState("Water Supply / Bathroom");
   const [priority, setPriority] = useState<"Normal" | "High" | "Urgent">("Normal");
   const [desc, setDesc] = useState("");
+  const [photoFile, setPhotoFile] = useState<File | null>(null);
+  const [submitting, setSubmitting] = useState(false);
 
   const filtered = complaints.filter((c) => {
     if (filter === "All") return true;
     return c.status === filter;
   });
 
-  const handleCreate = (e: React.FormEvent) => {
+  const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name || !desc) return;
-    onAddComplaint({
-      tenantName: name,
-      room: room || "Room 101",
-      category,
-      priority,
-      description: desc,
-    });
+    setSubmitting(true);
+    await onAddComplaint(
+      {
+        tenantName: name,
+        room: room || "Room 101",
+        category,
+        priority,
+        description: desc,
+      },
+      photoFile
+    );
+    setSubmitting(false);
     setName("");
     setDesc("");
+    setPhotoFile(null);
     setIsModalOpen(false);
   };
 
@@ -150,9 +162,20 @@ export default function ComplaintsHubSection({
                     </span>
                   </div>
 
-                  <p className="text-sm font-medium text-slate-100 leading-relaxed mb-4">
+                  <p className="text-sm font-medium text-slate-100 leading-relaxed mb-3">
                     {item.description}
                   </p>
+
+                  {item.photoUrl && (
+                    <div className="mb-3 rounded-2xl overflow-hidden border border-white/[0.08] bg-black/40">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={item.photoUrl}
+                        alt="Complaint issue"
+                        className="w-full h-32 object-cover"
+                      />
+                    </div>
+                  )}
 
                   {item.ownerNote && (
                     <div className="p-3 rounded-2xl bg-white/[0.03] border border-white/[0.07] text-xs text-cyan-200 flex items-start gap-2 mb-4">
@@ -269,17 +292,30 @@ export default function ComplaintsHubSection({
 
               <div>
                 <label className="text-xs font-mono text-slate-400 block mb-1.5">
-                  WHAT&apos;S THE ISSUE?
+                  समस्या लिखें (Problem Details)
                 </label>
                 <textarea
                   value={desc}
                   onChange={(e) => setDesc(e.target.value)}
-                  placeholder="Describe it briefly so the technician knows what to bring..."
+                  placeholder="यहाँ लिखें कि क्या खराब है..."
                   rows={3}
                   required
                   className="w-full px-3.5 py-2.5 rounded-2xl bg-white/[0.04] border border-white/[0.08] text-sm text-white focus:outline-none focus:border-cyan-400"
                 />
               </div>
+
+              <label className="flex items-center justify-center gap-2 border border-dashed border-white/[0.16] hover:border-cyan-400/50 rounded-2xl p-3 text-xs text-slate-300 bg-white/[0.02] cursor-pointer transition-colors">
+                <Camera className="w-4 h-4 text-cyan-400" />
+                <span>
+                  {photoFile ? `Photo: ${photoFile.name}` : "समस्या की फ़ोटो लगाएं (Optional)"}
+                </span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={(e) => setPhotoFile(e.target.files?.[0] || null)}
+                />
+              </label>
 
               <div className="flex gap-2.5 pt-2">
                 <button
@@ -291,9 +327,10 @@ export default function ComplaintsHubSection({
                 </button>
                 <button
                   type="submit"
+                  disabled={submitting}
                   className="flex-1 py-2.5 rounded-full bg-white text-black text-xs font-extrabold hover:bg-slate-200 transition-colors"
                 >
-                  Submit Ticket
+                  {submitting ? "भेजा जा रहा है..." : "शिकायत भेजें ✓"}
                 </button>
               </div>
             </form>
@@ -324,6 +361,17 @@ export default function ComplaintsHubSection({
             <p className="text-sm text-slate-200 mb-4 bg-white/[0.03] p-4 rounded-2xl border border-white/[0.06]">
               {selectedComplaint.description}
             </p>
+
+            {selectedComplaint.photoUrl && (
+              <div className="mb-4 rounded-2xl overflow-hidden border border-white/[0.08] bg-black/40">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={selectedComplaint.photoUrl}
+                  alt="Complaint photo"
+                  className="w-full max-h-60 object-contain"
+                />
+              </div>
+            )}
 
             {role === "admin" || role === "developer" ? (
               <div className="space-y-3 pt-3 border-t border-white/[0.06]">

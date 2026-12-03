@@ -62,6 +62,7 @@ create table if not exists complaints (
   category text not null,
   priority text not null default 'Normal',
   description text not null,
+  photo_url text default '',
   status text not null default 'Open',
   owner_note text default '',
   created_at timestamptz default now()
@@ -86,6 +87,7 @@ create table if not exists mess_menu (
   breakfast text default 'Aloo Paratha + Dahi + Chai',
   lunch text default 'Dal Tadka + Chawal + 4 Roti + Sabzi',
   dinner text default 'Paneer Butter Masala + Roti + Salad',
+  emergency_contacts jsonb,
   updated_at timestamptz default now()
 );
 

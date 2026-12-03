@@ -39,6 +39,11 @@ export interface MessMenu {
   dinner: string;
 }
 
+export interface EmergencyContact {
+  label: string;
+  phone: string;
+}
+
 export interface LeaveRequest {
   id: string;
   studentName: string;
@@ -132,6 +137,7 @@ export async function fetchAllFromSupabase(activePropertyId = "default-property"
         category: r.category,
         priority: r.priority as Complaint["priority"],
         description: r.description,
+        photoUrl: r.photo_url || "",
         status: r.status as Complaint["status"],
         createdAt: r.created_at,
         ownerNote: r.owner_note || "",
@@ -169,6 +175,11 @@ export async function fetchAllFromSupabase(activePropertyId = "default-property"
       }
     : null;
 
+  const emergencyContacts: EmergencyContact[] | null =
+    messRes.data && Array.isArray(messRes.data.emergency_contacts)
+      ? messRes.data.emergency_contacts
+      : null;
+
   const leaveRequests: LeaveRequest[] | null = leaveRes.data
     ? leaveRes.data.map((r) => ({
         id: r.id,
@@ -182,7 +193,7 @@ export async function fetchAllFromSupabase(activePropertyId = "default-property"
       }))
     : null;
 
-  return { properties, activeProp, users, motor, tenants, complaints, documents, notices, messMenu, leaveRequests };
+  return { properties, activeProp, users, motor, tenants, complaints, documents, notices, messMenu, emergencyContacts, leaveRequests };
 }
 
 export async function loginWithSupabase(identifier: string, password: string): Promise<AppUser | null> {
@@ -265,6 +276,7 @@ export async function createComplaintInSupabase(propertyId: string, c: Complaint
     category: c.category,
     priority: c.priority,
     description: c.description,
+    photo_url: c.photoUrl || "",
     status: c.status,
     owner_note: c.ownerNote || "",
     created_at: c.createdAt,
@@ -379,6 +391,19 @@ export async function saveMessMenuInSupabase(propertyId: string, menu: MessMenu)
     breakfast: menu.breakfast,
     lunch: menu.lunch,
     dinner: menu.dinner,
+    updated_at: new Date().toISOString(),
+  });
+}
+
+export async function saveEmergencyContactsInSupabase(
+  propertyId: string,
+  contacts: EmergencyContact[]
+) {
+  const sb = getSupabase();
+  if (!sb) return;
+  await sb.from("mess_menu").upsert({
+    property_id: propertyId,
+    emergency_contacts: contacts,
     updated_at: new Date().toISOString(),
   });
 }

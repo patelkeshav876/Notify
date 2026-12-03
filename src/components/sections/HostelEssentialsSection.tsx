@@ -4,14 +4,16 @@ import React, { useState } from "react";
 import { motion } from "framer-motion";
 import { AceternityCard } from "../ui/AceternityCard";
 import { Utensils, DoorOpen, PhoneCall, Pencil, Plus, Check, X } from "lucide-react";
-import type { LeaveRequest, MessMenu, UserRole } from "@/lib/dbSync";
+import type { EmergencyContact, LeaveRequest, MessMenu, UserRole } from "@/lib/dbSync";
 
 interface HostelEssentialsProps {
   role: UserRole;
   currentUserName?: string;
   messMenu: MessMenu;
+  emergencyContacts: EmergencyContact[];
   leaveRequests: LeaveRequest[];
   onSaveMessMenu: (menu: MessMenu) => void;
+  onSaveEmergencyContacts: (contacts: EmergencyContact[]) => void;
   onAddLeaveRequest: (req: Omit<LeaveRequest, "id" | "status" | "createdAt">) => void;
   onApproveLeave: (id: string) => void;
 }
@@ -20,8 +22,10 @@ export default function HostelEssentialsSection({
   role,
   currentUserName,
   messMenu,
+  emergencyContacts,
   leaveRequests,
   onSaveMessMenu,
+  onSaveEmergencyContacts,
   onAddLeaveRequest,
   onApproveLeave,
 }: HostelEssentialsProps) {
@@ -29,6 +33,9 @@ export default function HostelEssentialsSection({
   const [breakfast, setBreakfast] = useState(messMenu.breakfast);
   const [lunch, setLunch] = useState(messMenu.lunch);
   const [dinner, setDinner] = useState(messMenu.dinner);
+
+  const [isEditingContacts, setIsEditingContacts] = useState(false);
+  const [contactsForm, setContactsForm] = useState<EmergencyContact[]>(emergencyContacts);
 
   const [isLeaveModalOpen, setIsLeaveModalOpen] = useState(false);
   const [studentName, setStudentName] = useState(currentUserName || "");
@@ -191,24 +198,32 @@ export default function HostelEssentialsSection({
         {/* 3. Emergency 1-Tap Contacts */}
         <AceternityCard glowColor="rgba(244, 63, 94, 0.14)">
           <div>
-            <div className="flex items-center gap-2 mb-4">
-              <div className="w-9 h-9 rounded-2xl bg-rose-500/15 border border-rose-400/30 flex items-center justify-center text-rose-300">
-                <PhoneCall className="w-4 h-4" />
+            <div className="flex items-center justify-between mb-4">
+              <div className="flex items-center gap-2">
+                <div className="w-9 h-9 rounded-2xl bg-rose-500/15 border border-rose-400/30 flex items-center justify-center text-rose-300">
+                  <PhoneCall className="w-4 h-4" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-extrabold text-white">ज़रूरी नंबर</h3>
+                  <p className="text-[11px] text-slate-400">1-Tap Call</p>
+                </div>
               </div>
-              <div>
-                <h3 className="text-sm font-extrabold text-white">ज़रूरी नंबर</h3>
-                <p className="text-[11px] text-slate-400">1-Tap Call</p>
-              </div>
+              {isAdmin && (
+                <button
+                  onClick={() => {
+                    setContactsForm(emergencyContacts);
+                    setIsEditingContacts(true);
+                  }}
+                  className="p-2 rounded-full bg-white/[0.06] hover:bg-white/[0.14] text-rose-300"
+                  title="नंबर बदलें"
+                >
+                  <Pencil className="w-3.5 h-3.5" />
+                </button>
+              )}
             </div>
 
             <div className="space-y-2 text-xs">
-              {[
-                { label: "👑 Owner / Warden", phone: "+919876500001" },
-                { label: "🔧 प्लंबर (Plumber)", phone: "+919811122233" },
-                { label: "⚡ इलेक्ट्रिशियन", phone: "+919822233344" },
-                { label: "🚓 पुलिस हेल्पलाइन", phone: "112" },
-                { label: "🚑 एम्बुलेंस", phone: "108" },
-              ].map((c) => (
+              {emergencyContacts.map((c) => (
                 <a
                   key={c.label}
                   href={`tel:${c.phone}`}
@@ -352,6 +367,59 @@ export default function HostelEssentialsSection({
                 className="w-full py-2.5 rounded-full bg-white text-black text-xs font-extrabold"
               >
                 Owner को भेजें ✓
+              </button>
+            </form>
+          </motion.div>
+        </div>
+      )}
+
+      {/* Edit Emergency Contacts Modal */}
+      {isEditingContacts && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
+          <motion.div
+            initial={{ opacity: 0, scale: 0.94 }}
+            animate={{ opacity: 1, scale: 1 }}
+            className="w-full max-w-sm bg-[#0d0e14] border border-white/[0.1] rounded-3xl p-6 shadow-2xl"
+          >
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-base font-extrabold text-white">इमरजेंसी नंबर बदलें</h3>
+              <button
+                onClick={() => setIsEditingContacts(false)}
+                className="w-7 h-7 rounded-full bg-white/[0.06] text-slate-400 hover:text-white flex items-center justify-center"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                onSaveEmergencyContacts(contactsForm);
+                setIsEditingContacts(false);
+              }}
+              className="space-y-3"
+            >
+              {contactsForm.map((c, idx) => (
+                <div key={c.label}>
+                  <label className="text-[11px] font-mono text-slate-400 block mb-1">
+                    {c.label}
+                  </label>
+                  <input
+                    type="tel"
+                    value={c.phone}
+                    onChange={(e) => {
+                      const next = [...contactsForm];
+                      next[idx] = { ...next[idx], phone: e.target.value };
+                      setContactsForm(next);
+                    }}
+                    className="w-full px-3.5 py-2 rounded-2xl bg-white/[0.04] border border-white/[0.08] text-xs font-mono text-white"
+                  />
+                </div>
+              ))}
+              <button
+                type="submit"
+                className="w-full py-2.5 rounded-full bg-white text-black text-xs font-extrabold mt-2"
+              >
+                नंबर सेव करें ✓
               </button>
             </form>
           </motion.div>

@@ -30,6 +30,7 @@ import {
   verifyDocumentInSupabase,
   createNoticeInSupabase,
   saveMessMenuInSupabase,
+  saveEmergencyContactsInSupabase,
   createLeaveRequestInSupabase,
   updateLeaveRequestInSupabase,
   subscribeToRealtimeChanges,
@@ -39,6 +40,7 @@ import {
   type HostelProperty,
   type UserRole,
   type MessMenu,
+  type EmergencyContact,
   type LeaveRequest,
 } from "@/lib/dbSync";
 import { motion, AnimatePresence } from "framer-motion";
@@ -260,6 +262,14 @@ export default function Home() {
     },
   ]);
 
+  const [emergencyContacts, setEmergencyContacts] = useState<EmergencyContact[]>([
+    { label: "👑 Owner / Warden", phone: "+919876500001" },
+    { label: "🔧 प्लंबर (Plumber)", phone: "+919811122233" },
+    { label: "⚡ इलेक्ट्रिशियन", phone: "+919822233344" },
+    { label: "🚓 पुलिस हेल्पलाइन", phone: "112" },
+    { label: "🚑 एम्बुलेंस", phone: "108" },
+  ]);
+
   const [toast, setToast] = useState<{
     title: string;
     message: string;
@@ -329,6 +339,7 @@ export default function Home() {
           if (data.documents) setDocuments(data.documents);
           if (data.notices) setNotices(data.notices);
           if (data.messMenu) setMessMenu(data.messMenu);
+          if (data.emergencyContacts) setEmergencyContacts(data.emergencyContacts);
           if (data.leaveRequests) setLeaveRequests(data.leaveRequests);
         }
       } catch {}
@@ -535,10 +546,26 @@ export default function Home() {
     triggerServerPush("🚨 टंकी भर गई है!", msg, "tank-full");
   };
 
-  // Complaints
-  const handleAddComplaint = (c: Omit<Complaint, "id" | "createdAt" | "status">) => {
+  // Complaints (with optional photo upload)
+  const handleAddComplaint = async (
+    c: Omit<Complaint, "id" | "createdAt" | "status">,
+    photoFile?: File | null
+  ) => {
+    let photoUrl = "";
+    if (photoFile) {
+      photoUrl = await uploadDocumentFileToSupabase(photoFile).catch(() => "");
+      if (!photoUrl) {
+        photoUrl = await new Promise<string>((resolve) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(typeof reader.result === "string" ? reader.result : "");
+          reader.readAsDataURL(photoFile);
+        });
+      }
+    }
+
     const newComp: Complaint = {
       ...c,
+      photoUrl,
       id: "c-" + Date.now(),
       status: "Open",
       createdAt: new Date().toISOString(),
@@ -546,9 +573,9 @@ export default function Home() {
     setComplaints([newComp, ...complaints]);
     createComplaintInSupabase(activePropertyId, newComp).catch(() => {});
     SoundFx.ping();
-    triggerToast("🛠️ Shikayat Bhej Di Gayi", "Owner ko soochna mil gayi hai.", "info");
+    triggerToast("🛠️ शिकायत भेज दी गई", "Owner को सूचना मिल गई है।", "info");
     triggerServerPush(
-      `🛠️ Nayi Shikayat: ${c.category}`,
+      `🛠️ नई शिकायत: ${c.category}`,
       `${c.tenantName} (${c.room}): ${c.description.slice(0, 80)}`,
       "complaint-new"
     );
@@ -687,6 +714,13 @@ export default function Home() {
     triggerToast("🍲 मेन्यू अपडेट हो गया", "सभी स्टूडेंट्स को नया मेन्यू दिख रहा है।", "info");
   };
 
+  const handleSaveEmergencyContacts = (contacts: EmergencyContact[]) => {
+    setEmergencyContacts(contacts);
+    saveEmergencyContactsInSupabase(activePropertyId, contacts).catch(() => {});
+    SoundFx.ping();
+    triggerToast("📞 नंबर सेव हो गए", "सभी मेंबर्स को अपडेटेड नंबर दिखेंगे।", "info");
+  };
+
   const handleAddLeaveRequest = (req: Omit<LeaveRequest, "id" | "status" | "createdAt">) => {
     const newReq: LeaveRequest = {
       ...req,
@@ -821,8 +855,10 @@ export default function Home() {
           role={role}
           currentUserName={currentUser?.name}
           messMenu={messMenu}
+          emergencyContacts={emergencyContacts}
           leaveRequests={leaveRequests}
           onSaveMessMenu={handleSaveMessMenu}
+          onSaveEmergencyContacts={handleSaveEmergencyContacts}
           onAddLeaveRequest={handleAddLeaveRequest}
           onApproveLeave={handleApproveLeave}
         />
