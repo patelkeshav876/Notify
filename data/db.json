@@ -1,0 +1,175 @@
+{
+  "motor": {
+    "isOn": false,
+    "startedAt": null,
+    "startedBy": "owner",
+    "autoOffMinutes": 45,
+    "notes": "Main Water Pump",
+    "history": [
+      {
+        "id": "hist-817c342c",
+        "startedAt": "2026-11-24T09:37:53.442Z",
+        "stoppedAt": "2026-11-24T09:37:59.228Z",
+        "durationMinutes": 1,
+        "stoppedBy": "owner"
+      },
+      {
+        "id": "hist-337173e9",
+        "startedAt": "2026-11-24T07:22:55.755Z",
+        "stoppedAt": "2026-11-24T07:26:17.587Z",
+        "durationMinutes": 3,
+        "stoppedBy": "owner"
+      },
+      {
+        "id": "hist-1",
+        "startedAt": "2026-11-23T06:30:00.000Z",
+        "stoppedAt": "2026-11-23T07:05:00.000Z",
+        "durationMinutes": 35,
+        "stoppedBy": "Owner (Auto Timer)"
+      }
+    ],
+    "tankFullAlerts": [
+      {
+        "id": "tf-5858bd80",
+        "tenantName": "Aarav Sharma",
+        "room": "Flat 101 (2BHK)",
+        "time": "2026-11-24T07:26:02.418Z"
+      }
+    ]
+  },
+  "tenants": [
+    {
+      "id": "t-101",
+      "name": "Aarav Sharma",
+      "phone": "+91 9876543210",
+      "room": "Flat 101 (2BHK)",
+      "type": "Family Rent",
+      "monthlyRent": 14000,
+      "dueDay": 5,
+      "deposit": 28000,
+      "prevMeterReading": 1420,
+      "currMeterReading": 1560,
+      "meterRate": 9,
+      "paymentStatus": "Pending",
+      "lastPaymentDate": "2026-10-05",
+      "idVerified": true
+    },
+    {
+      "id": "t-201A",
+      "name": "Rohan Verma",
+      "phone": "+91 9123456789",
+      "room": "Hostel Room 201 - Bed A",
+      "type": "Student Hostel",
+      "monthlyRent": 6500,
+      "dueDay": 1,
+      "deposit": 10000,
+      "prevMeterReading": 0,
+      "currMeterReading": 0,
+      "meterRate": 0,
+      "paymentStatus": "Paid",
+      "lastPaymentDate": "2026-11-01",
+      "idVerified": true
+    },
+    {
+      "id": "t-201B",
+      "name": "Priya Patel",
+      "phone": "+91 9988776655",
+      "room": "Hostel Room 201 - Bed B",
+      "type": "Student Hostel",
+      "monthlyRent": 6500,
+      "dueDay": 1,
+      "deposit": 10000,
+      "prevMeterReading": 0,
+      "currMeterReading": 0,
+      "meterRate": 0,
+      "paymentStatus": "Pending",
+      "lastPaymentDate": "2026-10-01",
+      "idVerified": false
+    }
+  ],
+  "complaints": [
+    {
+      "id": "c-1",
+      "tenantName": "Rohan Verma",
+      "room": "Hostel Room 201 - Bed A",
+      "category": "Water Supply / Bathroom",
+      "priority": "Urgent",
+      "description": "Geyser not heating and tap in washroom is leaking slowly.",
+      "status": "In Progress",
+      "createdAt": "2026-11-23T08:15:00.000Z",
+      "ownerNote": "Plumber scheduled to inspect at 4:30 PM today."
+    },
+    {
+      "id": "c-2",
+      "tenantName": "Priya Patel",
+      "room": "Hostel Room 201 - Bed B",
+      "category": "Wi-Fi & Internet",
+      "priority": "Normal",
+      "description": "2nd floor Wi-Fi router signal is weak in the corner desk.",
+      "status": "Open",
+      "createdAt": "2026-11-23T11:00:00.000Z",
+      "ownerNote": ""
+    }
+  ],
+  "documents": [
+    {
+      "id": "doc-1",
+      "tenantId": "t-101",
+      "tenantName": "Aarav Sharma",
+      "docType": "Aadhaar Card",
+      "filename": "aarav_aadhaar_card.pdf",
+      "uploadedAt": "2026-10-01T10:00:00.000Z",
+      "status": "Verified",
+      "notes": "Govt identity verified"
+    },
+    {
+      "id": "doc-2",
+      "tenantId": "t-201A",
+      "tenantName": "Rohan Verma",
+      "docType": "College ID & Police Verification",
+      "filename": "rohan_student_id.pdf",
+      "uploadedAt": "2026-10-15T12:00:00.000Z",
+      "status": "Verified",
+      "notes": "Engineering College ID verified"
+    },
+    {
+      "id": "doc-3",
+      "tenantId": "t-201B",
+      "tenantName": "Priya Patel",
+      "docType": "Aadhaar Card",
+      "filename": "priya_id_upload.jpg",
+      "uploadedAt": "2026-11-20T14:30:00.000Z",
+      "status": "Pending Review",
+      "notes": "Awaiting owner verification check"
+    }
+  ],
+  "notices": [
+    {
+      "id": "not-1",
+      "title": "Water Tank Cleaning Tomorrow",
+      "message": "Overhead water tanks will be cleaned on Tuesday between 10:00 AM to 1:00 PM. Please store sufficient water before 9:30 AM.",
+      "postedAt": "2026-11-23T09:00:00.000Z",
+      "priority": "Important"
+    },
+    {
+      "id": "not-2",
+      "title": "Hostel Main Gate Timings",
+      "message": "Reminder for hostel students: Night main entrance gate is locked at 10:30 PM sharp. For emergencies, notify the warden/owner in advance.",
+      "postedAt": "2026-11-20T18:00:00.000Z",
+      "priority": "General"
+    }
+  ],
+  "payments": [
+    {
+      "id": "pay-1",
+      "tenantId": "t-201A",
+      "tenantName": "Rohan Verma",
+      "room": "Hostel Room 201 - Bed A",
+      "amount": 6500,
+      "month": "November 2026",
+      "paymentMethod": "UPI (Google Pay)",
+      "date": "2026-11-01",
+      "referenceNo": "UPI-98472918471"
+    }
+  ]
+}

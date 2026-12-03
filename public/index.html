@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0284c7">
+  <title>JalGriha Next-Gen • 3D Water & Hostel Pulse</title>
+  <link rel="stylesheet" href="css/app.css">
+  <!-- Three.js CDN with offline fallback -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <!-- Confetti CDN with offline fallback -->
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+</head>
+<body class="bg-[#030712] text-slate-100 antialiased selection:bg-cyan-500 selection:text-white">
+
+  <!-- Scroll Progress Bar at very top -->
+  <div id="scroll-progress" class="fixed top-0 left-0 right-0 h-[3px] bg-gradient-to-r from-cyan-400 via-blue-500 to-emerald-400 z-50 origin-left scale-x-0 transition-transform duration-75"></div>
+
+  <!-- Top Toast Notification Banner (Pushed in Real-time) -->
+  <div id="toast-banner" class="toast-banner">
+    <div id="toast-icon" class="toast-icon">💧</div>
+    <div class="toast-body">
+      <div id="toast-title" class="toast-title">Notification</div>
+      <div id="toast-msg" class="toast-msg">Message details here...</div>
+    </div>
+  </div>
+
+  <!-- Main Showcase Container -->
+  <div class="app-wrapper">
+
+    <!-- Cyber Glassmorphic Navbar with Exact SlideTabs Animated Pill Cursor -->
+    <header class="app-navbar">
+      <div class="nav-container">
+        <a href="#" class="brand-link">
+          <div class="brand-logo-icon">💧</div>
+          <span class="brand-title">Jal<span class="text-cyan-glow">Griha</span></span>
+        </a>
+
+        <!-- The Hover.dev SlideTabs Component with Magnetic Cursor -->
+        <nav class="slidetabs-nav" id="main-slidetabs">
+          <ul class="slidetabs-list">
+            <li class="slidetab-item active" data-target="tab-water">Water Pump</li>
+            <li class="slidetab-item" data-target="tab-complaints">Helpdesk</li>
+            <li class="slidetab-item" data-target="tab-rent">Rent & Dues</li>
+            <li class="slidetab-item" data-target="tab-documents">Identity Vault</li>
+            <li class="slidetab-item" data-target="tab-notices">Notices</li>
+            <!-- Animated Magnetic Cursor Pill -->
+            <li class="slidetabs-cursor" id="nav-cursor"></li>
+          </ul>
+        </nav>
+
+        <!-- Right Side: Role Selector & Live Status -->
+        <div class="nav-actions">
+          <div class="role-switch-pill">
+            <button id="role-owner" class="role-btn active">👑 Owner</button>
+            <button id="role-tenant" class="role-btn">👤 Resident</button>
+          </div>
+          <div id="connection-status" class="live-badge">
+            <span class="live-dot"></span> Live Sync
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- ==================== SECTION 1: 3D WATER MOTOR HUB ==================== -->
+    <section id="tab-water" class="section-container active-section">
+      <!-- Glow background aura -->
+      <div class="hero-glow-aura"></div>
+
+      <div class="hero-header text-center">
+        <div class="hero-badge">
+          <span class="badge-dot"></span>
+          <span>Next-Gen Water Pulse & Automation</span>
+        </div>
+        <h1 class="hero-title">
+          Overhead Water <span class="gradient-text">Command Center</span>
+        </h1>
+        <p class="hero-subtitle">
+          Tap the water core to broadcast pump status to all members with real-time audio alerts and safety auto-shutoff.
+        </p>
+      </div>
+
+      <!-- 3D Liquid Canvas Container -->
+      <div class="canvas-3d-wrap">
+        <div id="three-water-canvas" class="three-container"></div>
+        
+        <!-- Live Status Pill Floating under 3D Sphere -->
+        <div class="sphere-status-badge">
+          <span id="motor-status-pill" class="motor-status-pill off">
+            <span class="status-indicator"></span> PUMP IS OFF
+          </span>
+        </div>
+      </div>
+
+      <!-- Tactile Control Deck -->
+      <div class="control-deck">
+        <div class="timer-readout">
+          <div id="motor-timer-display" class="timer-digits">00:00</div>
+          <div id="motor-timer-sub" class="timer-sub">Tap button below to start broadcast</div>
+        </div>
+
+        <!-- Big Neon Power Switch -->
+        <button id="motor-power-btn" class="power-toggle-btn" title="Tap to toggle water pump">
+          <span class="btn-icon">⚡</span>
+          <span id="power-btn-text" class="btn-label">START WATER PUMP</span>
+        </button>
+
+        <!-- Auto-Shutoff Preset Chips (Owner Mode) -->
+        <div class="owner-only timer-preset-row">
+          <span class="preset-label">Auto-Shutoff Timer:</span>
+          <div class="timer-chips-group">
+            <button class="chip-btn" data-mins="15">15m</button>
+            <button class="chip-btn active" data-mins="30">30m</button>
+            <button class="chip-btn" data-mins="45">45m</button>
+            <button class="chip-btn" data-mins="60">60m</button>
+          </div>
+        </div>
+
+        <!-- Resident Emergency Tank Full Warning -->
+        <div class="tank-overflow-card">
+          <div class="tank-card-text">
+            <strong>🚨 Overhead Tank Overflowing?</strong>
+            <p>Send instant dual-tone alarm to owner</p>
+          </div>
+          <button id="btn-tank-full" class="btn-tank-alarm">
+            <span>🌊</span> Tank is Full!
+          </button>
+        </div>
+
+        <!-- Active Tank Full Alerts -->
+        <div id="motor-tank-alerts" class="tank-alerts-stream"></div>
+      </div>
+
+      <!-- Motor History with Aceternity Card Styling -->
+      <div class="history-section max-w-xl mx-auto mt-12">
+        <div class="section-subhead">
+          <span>🕒 Motor Run History</span>
+          <span class="subhead-pill">Recent Runs</span>
+        </div>
+        <div id="motor-history-list" class="history-list-grid"></div>
+      </div>
+    </section>
+
+    <!-- ==================== SECTION 2: COMPLAINTS HELPDESK ==================== -->
+    <section id="tab-complaints" class="section-container">
+      <div class="section-topbar">
+        <div>
+          <span class="section-pill">🛠️ Maintenance & Student Helpdesk</span>
+          <h2 class="section-main-title">Hostel & Apartment Tickets</h2>
+          <p class="section-desc">Manage repairs and student requests without repetitive phone calls.</p>
+        </div>
+        <button class="btn-action-glow" onclick="openModal('new-complaint-modal')">
+          <span>+</span> File Issue Ticket
+        </button>
+      </div>
+
+      <!-- Filter SlideTabs with Magnetic Cursor -->
+      <div class="filter-slidetabs-wrap">
+        <ul class="slidetabs-list filter-tabs" id="filter-slidetabs">
+          <li class="slidetab-item active" data-filter="All">All Tickets</li>
+          <li class="slidetab-item" data-filter="Open">🔴 Open</li>
+          <li class="slidetab-item" data-filter="In Progress">🟡 In Progress</li>
+          <li class="slidetab-item" data-filter="Resolved">🟢 Resolved</li>
+          <li class="slidetabs-cursor" id="filter-cursor"></li>
+        </ul>
+      </div>
+
+      <!-- Bento Grid of Aceternity 3D Perspective Tilt Cards -->
+      <div id="complaints-list" class="bento-grid"></div>
+    </section>
+
+    <!-- ==================== SECTION 3: RENT & METER BILLS ==================== -->
+    <section id="tab-rent" class="section-container">
+      <div class="section-topbar">
+        <div>
+          <span class="section-pill">💰 Monthly Ledger & Sub-Meter</span>
+          <h2 class="section-main-title">Rent & Bill Reminders</h2>
+          <p class="section-desc">Calculate sub-meter electricity units and send 1-tap WhatsApp reminders.</p>
+        </div>
+        <div class="stats-summary-pill">
+          <div>
+            <div class="stat-small">Total Due</div>
+            <div id="stat-total-due" class="stat-val red">₹0</div>
+          </div>
+          <div class="stat-divider"></div>
+          <div>
+            <div class="stat-small">Cleared</div>
+            <div id="stat-paid-count" class="stat-val green">0/0</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Rent Cards Grid -->
+      <div id="tenants-rent-list" class="bento-grid"></div>
+    </section>
+
+    <!-- ==================== SECTION 4: IDENTITY VAULT ==================== -->
+    <section id="tab-documents" class="section-container">
+      <div class="section-topbar">
+        <div>
+          <span class="section-pill">📁 Verified Identity Documents</span>
+          <h2 class="section-main-title">Digital Identity Vault</h2>
+          <p class="section-desc">Store government IDs, Aadhaar cards, police verification, and lease agreements.</p>
+        </div>
+        <button class="btn-action-glow" onclick="openModal('upload-doc-modal')">
+          <span>+</span> Upload Document
+        </button>
+      </div>
+
+      <div id="documents-list" class="bento-grid"></div>
+    </section>
+
+    <!-- ==================== SECTION 5: NOTICEBOARD ==================== -->
+    <section id="tab-notices" class="section-container">
+      <div class="section-topbar">
+        <div>
+          <span class="section-pill">📢 Community Broadcasts</span>
+          <h2 class="section-main-title">Building & Hostel Notices</h2>
+          <p class="section-desc">Keep all flat members and hostel students updated instantly.</p>
+        </div>
+        <button class="btn-action-glow owner-only" onclick="openModal('post-notice-modal')">
+          <span>+</span> Broadcast Notice
+        </button>
+      </div>
+
+      <div id="notices-list" class="bento-grid"></div>
+    </section>
+
+  </div> <!-- End App Wrapper -->
+
+  <!-- ==================== MODALS ==================== -->
+
+  <!-- 1. New Complaint Modal -->
+  <div id="new-complaint-modal" class="modal-overlay">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 class="modal-title">🛠️ File a Complaint / Request</h3>
+        <button class="modal-close" onclick="closeModal('new-complaint-modal')">✕</button>
+      </div>
+      <form id="new-complaint-form">
+        <div class="form-group">
+          <label class="form-label">Your Name</label>
+          <input id="new-comp-name" type="text" class="form-input" placeholder="e.g. Rohan Verma" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Room / Bed / Flat No.</label>
+          <input id="new-comp-room" type="text" class="form-input" placeholder="e.g. Hostel 201 - Bed A" required />
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Category</label>
+            <select id="new-comp-category" class="form-select">
+              <option value="Water Supply & Bathroom">💧 Water Supply & Bathroom</option>
+              <option value="Electricity / Fan / AC">⚡ Electricity / Fan / AC</option>
+              <option value="Wi-Fi & Internet">📶 Wi-Fi & Internet</option>
+              <option value="Mess / Food Quality">🍲 Mess / Food Quality</option>
+              <option value="Cleanliness & Washroom">🧹 Cleanliness</option>
+              <option value="Noise / Disturbance">🔊 Noise / Disturbance</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Urgency</label>
+            <select id="new-comp-priority" class="form-select">
+              <option value="Normal">Normal</option>
+              <option value="High">High</option>
+              <option value="Urgent">🚨 Urgent</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Describe the problem</label>
+          <textarea id="new-comp-desc" class="form-textarea" placeholder="Explain the issue so owner can send technician..." required></textarea>
+        </div>
+        <button type="submit" class="btn-submit-neon">Submit Complaint</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- 2. Complaint Detail Modal -->
+  <div id="complaint-detail-modal" class="modal-overlay">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="modal-complaint-title" class="modal-title">Complaint Details</h3>
+        <button class="modal-close" onclick="closeModal('complaint-detail-modal')">✕</button>
+      </div>
+      <input type="hidden" id="modal-complaint-id" />
+      <div class="modal-desc-box">
+        <div id="modal-complaint-desc"></div>
+      </div>
+      <div id="modal-complaint-owner-section">
+        <div class="form-group">
+          <label class="form-label">Update Status</label>
+          <select id="modal-complaint-status" class="form-select">
+            <option value="Open">🔴 Open</option>
+            <option value="In Progress">🟡 In Progress</option>
+            <option value="Resolved">🟢 Resolved</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Owner Note to Resident</label>
+          <input id="modal-complaint-note" type="text" class="form-input" placeholder="e.g. Plumber scheduled for 4 PM" />
+        </div>
+        <button type="button" class="btn-submit-neon" onclick="handleUpdateComplaint()">Save & Notify Resident</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. Record Payment Modal -->
+  <div id="record-payment-modal" class="modal-overlay">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 class="modal-title">💰 Record Rent Payment</h3>
+        <button class="modal-close" onclick="closeModal('record-payment-modal')">✕</button>
+      </div>
+      <form id="record-payment-form">
+        <input type="hidden" id="pay-tenant-id" />
+        <div class="form-group">
+          <label class="form-label">Tenant & Room</label>
+          <input id="pay-tenant-name" type="text" class="form-input" readonly />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Amount Received (₹)</label>
+          <input id="pay-amount" type="number" class="form-input" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Payment Method</label>
+          <select id="pay-method" class="form-select">
+            <option value="UPI (Google Pay / PhonePe)">UPI (GPay / PhonePe / Paytm)</option>
+            <option value="Cash">Cash</option>
+            <option value="Bank Transfer">Bank Transfer / NEFT</option>
+          </select>
+        </div>
+        <button type="submit" class="btn-submit-neon">Confirm & Issue Receipt</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- 4. Receipt Modal -->
+  <div id="receipt-modal" class="modal-overlay">
+    <div class="modal-card text-center">
+      <div class="modal-header">
+        <h3 class="modal-title">Digital Rent Receipt</h3>
+        <button class="modal-close" onclick="closeModal('receipt-modal')">✕</button>
+      </div>
+      <div id="receipt-modal-content" class="receipt-box"></div>
+      <button class="btn-secondary w-full mt-4" onclick="window.print()">🖨️ Print / Save PDF</button>
+    </div>
+  </div>
+
+  <!-- 5. Upload Document Modal -->
+  <div id="upload-doc-modal" class="modal-overlay">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 class="modal-title">📁 Upload Identity Document</h3>
+        <button class="modal-close" onclick="closeModal('upload-doc-modal')">✕</button>
+      </div>
+      <form id="upload-doc-form">
+        <div class="form-group">
+          <label class="form-label">Tenant / Student Name</label>
+          <input id="upload-doc-tenant" type="text" class="form-input" placeholder="e.g. Priya Patel" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Document Type</label>
+          <select id="upload-doc-type" class="form-select">
+            <option value="Aadhaar Card (Govt Verified)">Aadhaar Card (Govt ID)</option>
+            <option value="Passport / Voter ID">Passport / Voter ID</option>
+            <option value="Student / College ID">Student / College ID</option>
+            <option value="Police Verification Certificate">Police Verification Certificate</option>
+            <option value="Signed Rental Lease Agreement">Signed Rental Lease Agreement</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Select File or Photo</label>
+          <input id="upload-doc-file" type="file" class="form-input" accept="image/*,application/pdf" required />
+        </div>
+        <button type="submit" class="btn-submit-neon">Upload for Owner Verification</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- 6. Post Notice Modal -->
+  <div id="post-notice-modal" class="modal-overlay">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 class="modal-title">📢 Broadcast Announcement</h3>
+        <button class="modal-close" onclick="closeModal('post-notice-modal')">✕</button>
+      </div>
+      <form id="post-notice-form">
+        <div class="form-group">
+          <label class="form-label">Notice Title</label>
+          <input id="notice-title-input" type="text" class="form-input" placeholder="e.g. Water Tank Sanitization" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Priority</label>
+          <select id="notice-priority-input" class="form-select">
+            <option value="General">General Announcement</option>
+            <option value="Important">⚠️ Important / Urgent</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Announcement Message</label>
+          <textarea id="notice-msg-input" class="form-textarea" placeholder="Detail for all members..." required></textarea>
+        </div>
+        <button type="submit" class="btn-submit-neon">Broadcast to All Phones</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Mobile Bottom Sticky Navigation (for small phone viewports) -->
+  <nav class="mobile-bottom-bar">
+    <button class="mob-tab active" data-target="tab-water">💧 Water</button>
+    <button class="mob-tab" data-target="tab-complaints">🛠️ Helpdesk</button>
+    <button class="mob-tab" data-target="tab-rent">💰 Rent</button>
+    <button class="mob-tab" data-target="tab-documents">📁 Docs</button>
+    <button class="mob-tab" data-target="tab-notices">📢 Notices</button>
+  </nav>
+
+  <!-- Scripts -->
+  <script src="js/sound.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

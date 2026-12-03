@@ -1,0 +1,390 @@
+import { getSupabase } from "./supabase";
+import type { PropertyDetails } from "@/components/modals/OwnerRegisterModal";
+import type { Complaint } from "@/components/sections/ComplaintsHubSection";
+import type { Tenant } from "@/components/sections/RentMeterSection";
+import type { DocumentRecord } from "@/components/sections/IdentityVaultSection";
+import type { Notice } from "@/components/sections/NoticeTickerSection";
+
+export type UserRole = "developer" | "admin" | "user";
+
+export interface AppUser {
+  id: string;
+  name: string;
+  email: string;
+  phone: string;
+  password?: string;
+  role: UserRole;
+  propertyId: string | null;
+  room: string;
+}
+
+export interface HostelProperty extends PropertyDetails {
+  id: string;
+  motorIsOn?: boolean;
+  motorStartedAt?: string | null;
+  motorAutoOffMinutes?: number;
+  motorStartedBy?: string;
+}
+
+export interface MotorState {
+  isOn: boolean;
+  startedAt: string | null;
+  autoOffMinutes: number;
+  startedBy: string;
+}
+
+export async function fetchAllFromSupabase(activePropertyId = "default-property") {
+  const sb = getSupabase();
+  if (!sb) return null;
+
+  const [propsRes, usersRes, tenRes, compRes, docRes, notRes] = await Promise.all([
+    sb.from("properties").select("*").order("updated_at", { ascending: false }),
+    sb.from("app_users").select("id, name, email, phone, role, property_id, room"),
+    sb.from("tenants").select("*").eq("property_id", activePropertyId).order("created_at", { ascending: true }),
+    sb.from("complaints").select("*").eq("property_id", activePropertyId).order("created_at", { ascending: false }),
+    sb.from("documents").select("*").eq("property_id", activePropertyId).order("uploaded_at", { ascending: false }),
+    sb.from("notices").select("*").eq("property_id", activePropertyId).order("posted_at", { ascending: false }),
+  ]);
+
+  const properties: HostelProperty[] | null = propsRes.data
+    ? propsRes.data.map((p) => ({
+        id: p.id,
+        propertyName: p.property_name,
+        houseType: p.house_type,
+        waterSource: p.water_source,
+        waterTiming: p.water_timing,
+        upiOrPaymentNote: p.upi_or_payment_note || "",
+        houseRules: p.house_rules || "",
+        motorIsOn: Boolean(p.motor_is_on),
+        motorStartedAt: p.motor_started_at || null,
+        motorAutoOffMinutes: p.motor_auto_off_minutes || 30,
+        motorStartedBy: p.motor_started_by || "Owner",
+      }))
+    : null;
+
+  const activeProp = properties?.find((p) => p.id === activePropertyId) || properties?.[0] || null;
+
+  const users: AppUser[] | null = usersRes.data
+    ? usersRes.data.map((u) => ({
+        id: u.id,
+        name: u.name,
+        email: u.email,
+        phone: u.phone || "",
+        role: u.role as UserRole,
+        propertyId: u.property_id,
+        room: u.room || "",
+      }))
+    : null;
+
+  const motor: MotorState | null = activeProp
+    ? {
+        isOn: Boolean(activeProp.motorIsOn),
+        startedAt: activeProp.motorStartedAt || null,
+        autoOffMinutes: activeProp.motorAutoOffMinutes || 30,
+        startedBy: activeProp.motorStartedBy || "Owner",
+      }
+    : null;
+
+  const tenants: Tenant[] | null = tenRes.data
+    ? tenRes.data.map((r) => ({
+        id: r.id,
+        name: r.name,
+        phone: r.phone || "",
+        room: r.room,
+        type: r.type,
+        monthlyRent: r.monthly_rent,
+        dueDay: r.due_day,
+        rentDueDate: r.rent_due_date || "2026-12-05",
+        electricityDueDate: r.electricity_due_date || "2026-12-02",
+        electricityAmount: r.electricity_amount ?? 0,
+        prevMeterReading: r.prev_meter_reading ?? 0,
+        currMeterReading: r.curr_meter_reading ?? 0,
+        meterRate: r.meter_rate ?? 9,
+        paymentStatus: r.payment_status as "Paid" | "Pending",
+        idVerified: Boolean(r.id_verified),
+      }))
+    : null;
+
+  const complaints: Complaint[] | null = compRes.data
+    ? compRes.data.map((r) => ({
+        id: r.id,
+        tenantName: r.tenant_name,
+        room: r.room,
+        category: r.category,
+        priority: r.priority as Complaint["priority"],
+        description: r.description,
+        status: r.status as Complaint["status"],
+        createdAt: r.created_at,
+        ownerNote: r.owner_note || "",
+      }))
+    : null;
+
+  const documents: DocumentRecord[] | null = docRes.data
+    ? docRes.data.map((r) => ({
+        id: r.id,
+        tenantName: r.tenant_name,
+        docType: r.doc_type,
+        filename: r.filename,
+        status: r.status as DocumentRecord["status"],
+        uploadedAt: r.uploaded_at,
+      }))
+    : null;
+
+  const notices: Notice[] | null = notRes.data
+    ? notRes.data.map((r) => ({
+        id: r.id,
+        title: r.title,
+        message: r.message,
+        priority: r.priority as Notice["priority"],
+        postedAt: r.posted_at,
+      }))
+    : null;
+
+  return { properties, activeProp, users, motor, tenants, complaints, documents, notices };
+}
+
+export async function loginWithSupabase(identifier: string, password: string): Promise<AppUser | null> {
+  const sb = getSupabase();
+  if (!sb) return null;
+
+  const clean = identifier.trim().toLowerCase();
+  const { data } = await sb
+    .from("app_users")
+    .select("*")
+    .or(`email.eq.${clean},phone.eq.${identifier.trim()}`)
+    .eq("password", password)
+    .maybeSingle();
+
+  if (!data) return null;
+  return {
+    id: data.id,
+    name: data.name,
+    email: data.email,
+    phone: data.phone || "",
+    role: data.role as UserRole,
+    propertyId: data.property_id,
+    room: data.room || "",
+  };
+}
+
+export async function createUserInSupabase(user: AppUser) {
+  const sb = getSupabase();
+  if (!sb) return;
+  await sb.from("app_users").upsert({
+    id: user.id,
+    name: user.name,
+    email: user.email.trim().toLowerCase(),
+    phone: user.phone,
+    password: user.password || "1234",
+    role: user.role,
+    property_id: user.propertyId,
+    room: user.room,
+  });
+}
+
+export async function savePropertyToSupabase(id: string, details: PropertyDetails) {
+  const sb = getSupabase();
+  if (!sb) return;
+  await sb.from("properties").upsert({
+    id,
+    property_name: details.propertyName,
+    house_type: details.houseType,
+    water_source: details.waterSource,
+    water_timing: details.waterTiming,
+    upi_or_payment_note: details.upiOrPaymentNote,
+    house_rules: details.houseRules,
+    updated_at: new Date().toISOString(),
+  });
+}
+
+export async function updateMotorInSupabase(propertyId: string, motor: MotorState) {
+  const sb = getSupabase();
+  if (!sb) return;
+  await sb
+    .from("properties")
+    .update({
+      motor_is_on: motor.isOn,
+      motor_started_at: motor.startedAt,
+      motor_auto_off_minutes: motor.autoOffMinutes,
+      motor_started_by: motor.startedBy,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", propertyId);
+}
+
+export async function createComplaintInSupabase(propertyId: string, c: Complaint) {
+  const sb = getSupabase();
+  if (!sb) return;
+  await sb.from("complaints").insert({
+    id: c.id,
+    property_id: propertyId,
+    tenant_name: c.tenantName,
+    room: c.room,
+    category: c.category,
+    priority: c.priority,
+    description: c.description,
+    status: c.status,
+    owner_note: c.ownerNote || "",
+    created_at: c.createdAt,
+  });
+}
+
+export async function updateComplaintInSupabase(
+  id: string,
+  status: Complaint["status"],
+  ownerNote: string
+) {
+  const sb = getSupabase();
+  if (!sb) return;
+  await sb.from("complaints").update({ status, owner_note: ownerNote }).eq("id", id);
+}
+
+export async function updateTenantInSupabase(id: string, updates: Partial<Tenant>) {
+  const sb = getSupabase();
+  if (!sb) return;
+  const payload: Record<string, unknown> = {};
+  if (updates.monthlyRent !== undefined) payload.monthly_rent = updates.monthlyRent;
+  if (updates.dueDay !== undefined) payload.due_day = updates.dueDay;
+  if (updates.rentDueDate !== undefined) payload.rent_due_date = updates.rentDueDate;
+  if (updates.electricityDueDate !== undefined) payload.electricity_due_date = updates.electricityDueDate;
+  if (updates.electricityAmount !== undefined) payload.electricity_amount = updates.electricityAmount;
+  if (updates.paymentStatus !== undefined) payload.payment_status = updates.paymentStatus;
+  if (updates.idVerified !== undefined) payload.id_verified = updates.idVerified;
+  await sb.from("tenants").update(payload).eq("id", id);
+}
+
+export async function createDocumentInSupabase(propertyId: string, doc: DocumentRecord) {
+  const sb = getSupabase();
+  if (!sb) return;
+  await sb.from("documents").insert({
+    id: doc.id,
+    property_id: propertyId,
+    tenant_name: doc.tenantName,
+    doc_type: doc.docType,
+    filename: doc.filename,
+    status: doc.status,
+    uploaded_at: doc.uploadedAt,
+  });
+}
+
+export async function verifyDocumentInSupabase(id: string) {
+  const sb = getSupabase();
+  if (!sb) return;
+  await sb.from("documents").update({ status: "Verified" }).eq("id", id);
+}
+
+export async function createNoticeInSupabase(propertyId: string, n: Notice) {
+  const sb = getSupabase();
+  if (!sb) return;
+  await sb.from("notices").insert({
+    id: n.id,
+    property_id: propertyId,
+    title: n.title,
+    message: n.message,
+    priority: n.priority,
+    posted_at: n.postedAt,
+  });
+}
+
+export function subscribeToRealtimeChanges(onSync: () => void) {
+  const sb = getSupabase();
+  if (!sb) return () => {};
+
+  const channel = sb
+    .channel("jalgriha-realtime")
+    .on("postgres_changes", { event: "*", schema: "public", table: "properties" }, onSync)
+    .on("postgres_changes", { event: "*", schema: "public", table: "app_users" }, onSync)
+    .on("postgres_changes", { event: "*", schema: "public", table: "tenants" }, onSync)
+    .on("postgres_changes", { event: "*", schema: "public", table: "complaints" }, onSync)
+    .on("postgres_changes", { event: "*", schema: "public", table: "documents" }, onSync)
+    .on("postgres_changes", { event: "*", schema: "public", table: "notices" }, onSync)
+    .subscribe();
+
+  return () => {
+    sb.removeChannel(channel);
+  };
+}
+
+export async function signInWithGoogle(): Promise<{ ok: boolean; error?: string }> {
+  const sb = getSupabase();
+  if (!sb) {
+    return {
+      ok: false,
+      error: "Google Login ke liye pehle .env.local me Supabase keys add karein.",
+    };
+  }
+
+  const redirectTo =
+    typeof window !== "undefined" ? window.location.origin : undefined;
+
+  const { error } = await sb.auth.signInWithOAuth({
+    provider: "google",
+    options: {
+      redirectTo,
+      queryParams: {
+        prompt: "select_account",
+      },
+    },
+  });
+
+  if (error) {
+    return { ok: false, error: error.message };
+  }
+  return { ok: true };
+}
+
+export async function syncGoogleAuthUser(): Promise<AppUser | null> {
+  const sb = getSupabase();
+  if (!sb) return null;
+
+  const { data: authData } = await sb.auth.getUser();
+  const authUser = authData?.user;
+  if (!authUser || !authUser.email) return null;
+
+  const cleanEmail = authUser.email.trim().toLowerCase();
+
+  // Check if Developer already assigned this Gmail as 'admin' or 'developer'
+  const { data: existing } = await sb
+    .from("app_users")
+    .select("*")
+    .eq("email", cleanEmail)
+    .maybeSingle();
+
+  if (existing) {
+    return {
+      id: existing.id,
+      name: existing.name,
+      email: existing.email,
+      phone: existing.phone || "",
+      role: existing.role as UserRole,
+      propertyId: existing.property_id,
+      room: existing.room || "",
+    };
+  }
+
+  // Otherwise create a new Resident ('user') record automatically
+  const fullName =
+    (authUser.user_metadata?.full_name as string) ||
+    cleanEmail.split("@")[0] ||
+    "Resident";
+
+  const newResident: AppUser = {
+    id: `u-g-${authUser.id.slice(0, 8)}`,
+    name: fullName,
+    email: cleanEmail,
+    phone: "",
+    password: "google-oauth-user",
+    role: "user",
+    propertyId: "default-property",
+    room: "Room / Bed Pending",
+  };
+
+  await createUserInSupabase(newResident);
+  return newResident;
+}
+
+export async function signOutSupabase() {
+  const sb = getSupabase();
+  if (!sb) return;
+  await sb.auth.signOut().catch(() => {});
+}
