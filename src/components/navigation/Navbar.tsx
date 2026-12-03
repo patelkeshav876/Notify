@@ -30,19 +30,19 @@ export default function Navbar() {
   }, []);
 
   const navTabs = [
-    { label: "Paani", href: "#" },
-    { label: "Shikayat", href: "#complaints" },
-    { label: "Kiraya", href: "#rent" },
-    { label: "ID Papers", href: "#documents" },
-    { label: "Soochna", href: "#notices" },
+    { label: "पानी", href: "#" },
+    { label: "शिकायत", href: "#complaints" },
+    { label: "किराया", href: "#rent" },
+    { label: "ID पेपर", href: "#documents" },
+    { label: "सूचना", href: "#notices" },
   ];
 
   const mobileTabs = [
-    { id: "#", label: "Paani", icon: Droplet },
-    { id: "#complaints", label: "Shikayat", icon: Wrench },
-    { id: "#rent", label: "Kiraya", icon: IndianRupee },
+    { id: "#", label: "पानी", icon: Droplet },
+    { id: "#complaints", label: "शिकायत", icon: Wrench },
+    { id: "#rent", label: "किराया", icon: IndianRupee },
     { id: "#documents", label: "ID", icon: ShieldCheck },
-    { id: "#notices", label: "Soochna", icon: Megaphone },
+    { id: "#notices", label: "सूचना", icon: Megaphone },
   ];
 
   const handleAuthClick = () => {
@@ -86,7 +86,7 @@ export default function Navbar() {
               ) : (
                 <>
                   <LogIn className="w-3 h-3 text-cyan-400" />
-                  <span>Login</span>
+                  <span>लॉगिन</span>
                 </>
               )}
             </button>

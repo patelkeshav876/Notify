@@ -76,13 +76,13 @@ export default function ComplaintsHubSection({
       <div className="flex flex-col sm:flex-row items-start sm:items-end justify-between gap-4 mb-7">
         <div>
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-amber-400/20 bg-amber-500/10 text-amber-300 text-[11px] font-mono font-semibold uppercase tracking-wider mb-2.5">
-            <Wrench className="w-3.5 h-3.5" /> Shikayat & Help Box
+            <Wrench className="w-3.5 h-3.5" /> शिकायत और मदद बॉक्स
           </div>
           <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-white">
-            Koi Problem Hai? Yahan Likhein.
+            कोई समस्या है? यहाँ लिखें।
           </h2>
           <p className="text-xs sm:text-sm text-slate-400 mt-1">
-            Paani, bijli, Wi-Fi ya khane ki shikayat seedha owner ko bhejein — call karne ki zaroorat nahi.
+            पानी, बिजली, Wi-Fi या खाने की शिकायत सीधा Owner को भेजें — कॉल करने की ज़रूरत नहीं।
           </p>
         </div>
 
@@ -92,7 +92,7 @@ export default function ComplaintsHubSection({
           onClick={() => setIsModalOpen(true)}
           className="px-5 py-2.5 rounded-full bg-white text-black hover:bg-slate-200 text-xs sm:text-sm font-extrabold flex items-center gap-2 shadow-[0_0_25px_rgba(255,255,255,0.2)] transition-all"
         >
-          <Plus className="w-4 h-4 stroke-[2.5]" /> Nayi Shikayat Likhein
+          <Plus className="w-4 h-4 stroke-[2.5]" /> नई शिकायत लिखें
         </motion.button>
       </div>
 
@@ -328,7 +328,7 @@ export default function ComplaintsHubSection({
             {role === "admin" || role === "developer" ? (
               <div className="space-y-3 pt-3 border-t border-white/[0.06]">
                 <label className="text-[11px] font-mono uppercase text-slate-400 block">
-                  Shikayat Status Badlein
+                  शिकायत का Status बदलें
                 </label>
                 <div className="flex gap-2">
                   {(["Open", "In Progress", "Resolved"] as const).map((st) => (

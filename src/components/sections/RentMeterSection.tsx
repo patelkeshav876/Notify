@@ -123,13 +123,13 @@ export default function RentMeterSection({
       <div className="flex flex-col md:flex-row items-start md:items-end justify-between gap-4 mb-8">
         <div>
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-emerald-400/20 bg-emerald-500/10 text-emerald-300 text-[11px] font-mono font-semibold uppercase tracking-wider mb-2.5">
-            <IndianRupee className="w-3.5 h-3.5" /> Kiraya & Bijli Bill
+            <IndianRupee className="w-3.5 h-3.5" /> किराया और बिजली बिल
           </div>
           <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-white">
-            Kiraya, Bijli Bill aur Dates.
+            किराया, बिजली बिल और तारीख।
           </h2>
           <p className="text-xs sm:text-sm text-slate-400 mt-1">
-            Calendar se kiraya aur bijli bill ki date set karein aur phone par reminder bhejein.
+            Calendar से किराया और बिजली बिल की तारीख सेट करें और फ़ोन पर रिमाइंडर भेजें।
           </p>
         </div>
 
@@ -287,15 +287,15 @@ export default function RentMeterSection({
                       onClick={() => openScheduleModal(t)}
                       className="flex-1 py-2 rounded-full border border-white/[0.1] hover:border-cyan-400/40 bg-white/[0.03] text-slate-200 text-[11px] font-bold flex items-center justify-center gap-1.5 transition-all"
                     >
-                      <SlidersHorizontal className="w-3 h-3 text-cyan-400" /> Date & Bill Set Karein
+                      <SlidersHorizontal className="w-3 h-3 text-cyan-400" /> तारीख और बिल सेट करें
                     </button>
                     <motion.button
                       whileTap={{ scale: 0.94 }}
                       onClick={() => onPushReminder(t, totalBill)}
                       className="px-3.5 py-2 rounded-full bg-acid/15 border border-acid/40 text-acid hover:bg-acid/25 text-[11px] font-extrabold flex items-center justify-center gap-1 transition-all"
-                      title="Phone par reminder bhejein"
+                      title="फ़ोन पर रिमाइंडर भेजें"
                     >
-                      <BellRing className="w-3.5 h-3.5" /> Alert
+                      <BellRing className="w-3.5 h-3.5" /> अलर्ट
                     </motion.button>
                   </div>
                 )}
@@ -318,14 +318,14 @@ export default function RentMeterSection({
                       onClick={() => handlePaid(t)}
                       className="flex-1 py-2.5 rounded-full bg-white text-black hover:bg-slate-200 text-xs font-extrabold flex items-center justify-center gap-1.5 transition-all"
                     >
-                      <Check className="w-3.5 h-3.5 stroke-[2.5]" /> Paid Mark Karein
+                      <Check className="w-3.5 h-3.5 stroke-[2.5]" /> Paid मार्क करें
                     </motion.button>
                   ) : (
                     <button
                       onClick={() => setActiveReceipt(t)}
                       className="flex-1 py-2.5 rounded-full border border-white/[0.1] hover:border-white/25 bg-white/[0.04] text-slate-200 text-xs font-bold flex items-center justify-center gap-1.5 transition-all"
                     >
-                      <FileCheck className="w-3.5 h-3.5" /> Raseed Dekhein
+                      <FileCheck className="w-3.5 h-3.5" /> रसीद देखें
                     </button>
                   )}
                 </div>

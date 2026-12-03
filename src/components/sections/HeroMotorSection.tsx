@@ -117,7 +117,7 @@ export default function HeroMotorSection({
               motorState.isOn ? "bg-cyan-400 animate-ping" : "bg-slate-500"
             }`}
           />
-          <span>Paani: {motorState.isOn ? "Motor Chalu Hai" : "Band Hai"}</span>
+          <span>पानी: {motorState.isOn ? "मोटर चालू है" : "बंद है"}</span>
         </a>
 
         <a
@@ -125,7 +125,7 @@ export default function HeroMotorSection({
           className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-white/[0.08] bg-white/[0.04] hover:border-amber-400/40 text-xs font-medium text-slate-300 whitespace-nowrap backdrop-blur-md transition-all"
         >
           <Wrench className="w-3.5 h-3.5 text-amber-400" />
-          <span>{openTicketsCount} Shikayat Pending</span>
+          <span>{openTicketsCount} शिकायत बाकी</span>
         </a>
 
         <a
@@ -133,7 +133,7 @@ export default function HeroMotorSection({
           className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-white/[0.08] bg-white/[0.04] hover:border-emerald-400/40 text-xs font-medium text-slate-300 whitespace-nowrap backdrop-blur-md transition-all"
         >
           <IndianRupee className="w-3.5 h-3.5 text-emerald-400" />
-          <span>{pendingRentCount} Kiraya Baaki</span>
+          <span>{pendingRentCount} किराया बाकी</span>
         </a>
 
         <button
@@ -147,8 +147,8 @@ export default function HeroMotorSection({
           <Bell className="w-3.5 h-3.5" />
           <span>
             {pushEnabled
-              ? `Alerts Chalu (${subscriberCount})`
-              : "Phone Alerts Chalu Karein"}
+              ? `अलर्ट चालू (${subscriberCount})`
+              : "फ़ोन अलर्ट चालू करें"}
           </span>
         </button>
       </motion.div>
@@ -165,15 +165,15 @@ export default function HeroMotorSection({
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5 }}
-          className="text-3xl sm:text-5xl font-extrabold tracking-tight text-white leading-[1.12]"
+          className="text-3xl sm:text-5xl font-extrabold tracking-tight text-white leading-[1.15]"
         >
-          Ghar aur Hostel ka{" "}
+          घर और हॉस्टल का{" "}
           <span className="bg-gradient-to-r from-cyan-glow via-blue-400 to-violet-400 bg-clip-text text-transparent">
-            Smart App.
+            स्मार्ट ऐप।
           </span>
         </motion.h1>
         <p className="text-sm sm:text-base text-slate-400 max-w-lg mx-auto mt-3">
-          Paani ki motor alert, kiraya-bijli bill reminder aur shikayat — sab ek hi jagah, bina baar-baar call kiye.
+          पानी की मोटर अलर्ट, किराया-बिजली बिल रिमाइंडर और शिकायत — सब एक ही जगह, बिना बार-बार कॉल किए।
         </p>
 
         {/* Property Summary Pill */}
@@ -236,7 +236,7 @@ export default function HeroMotorSection({
                   motorState.isOn ? "bg-cyan-400 animate-ping" : "bg-slate-500"
                 }`}
               />
-              {motorState.isOn ? "MOTOR CHALU HAI 💧" : "MOTOR BAND HAI"}
+              {motorState.isOn ? "मोटर चालू है 💧" : "मोटर बंद है"}
             </div>
           </div>
 
@@ -244,7 +244,7 @@ export default function HeroMotorSection({
           <div className="lg:col-span-6 flex flex-col items-center lg:items-start text-center lg:text-left gap-5">
             <div>
               <div className="inline-flex items-center gap-1.5 text-xs font-mono uppercase tracking-wider text-cyan-400 mb-1">
-                💧 Paani ki Motor
+                💧 पानी की मोटर
               </div>
               <div className="text-5xl sm:text-6xl font-black font-mono tracking-tight text-white">
                 {formatTimer(elapsedSecs)}
@@ -252,10 +252,10 @@ export default function HeroMotorSection({
               <div className="text-xs text-slate-400 flex items-center justify-center lg:justify-start gap-1.5 mt-1.5">
                 <Clock className="w-3.5 h-3.5 text-slate-500" />
                 {motorState.isOn
-                  ? `${motorState.autoOffMinutes} min baad apne aap band hogi`
+                  ? `${motorState.autoOffMinutes} मिनट बाद अपने आप बंद होगी`
                   : canManage
-                  ? "Button dabate hi sabhi members ko alert jayega"
-                  : "Motor chalu hote hi aapko phone par alert milega"}
+                  ? "बटन दबाते ही सभी मेंबर्स को अलर्ट जाएगा"
+                  : "मोटर चालू होते ही आपके फ़ोन पर अलर्ट आएगा"}
               </div>
             </div>
 
@@ -271,7 +271,7 @@ export default function HeroMotorSection({
                 }`}
               >
                 <Power className="w-5 h-5 stroke-[2.5]" />
-                <span>{motorState.isOn ? "MOTOR BAND KAREIN" : "MOTOR CHALU KAREIN"}</span>
+                <span>{motorState.isOn ? "मोटर बंद करें" : "मोटर चालू करें"}</span>
               </motion.button>
             ) : (
               <div
@@ -284,8 +284,8 @@ export default function HeroMotorSection({
                 <div className="text-xs font-extrabold flex items-center gap-1.5">
                   <Droplet className="w-4 h-4 text-cyan-400" />
                   {motorState.isOn
-                    ? "Paani aa raha hai — jaldi balti / tanki bhar lein!"
-                    : `Paani aane ka samay: ${propertyProfile.waterTiming}`}
+                    ? "पानी आ रहा है — जल्दी बाल्टी / टंकी भर लें!"
+                    : `पानी आने का समय: ${propertyProfile.waterTiming}`}
                 </div>
               </div>
             )}
@@ -293,7 +293,7 @@ export default function HeroMotorSection({
             {/* Auto-off Presets (Admin only) */}
             {canManage && !motorState.isOn && (
               <div className="flex flex-wrap items-center justify-center lg:justify-start gap-2">
-                <span className="text-xs font-mono text-slate-500">AUTO-BAND TIME:</span>
+                <span className="text-xs font-mono text-slate-500">ऑटो-बंद टाइम:</span>
                 {[15, 30, 45, 60].map((mins) => (
                   <button
                     key={mins}
@@ -314,10 +314,10 @@ export default function HeroMotorSection({
             <div className="w-full p-3.5 rounded-2xl border border-rose-500/25 bg-rose-500/[0.07] flex items-center justify-between gap-3 text-left">
               <div>
                 <div className="text-xs font-bold text-rose-300 flex items-center gap-1.5">
-                  <AlertTriangle className="w-3.5 h-3.5 text-rose-400" /> Tanki Bhar Gayi?
+                  <AlertTriangle className="w-3.5 h-3.5 text-rose-400" /> टंकी भर गई?
                 </div>
                 <div className="text-[11px] text-slate-400">
-                  Owner ko turant alarm bhejein taaki motor band ho
+                  Owner को तुरंत अलार्म भेजें ताकि मोटर बंद हो
                 </div>
               </div>
               <motion.button
@@ -325,7 +325,7 @@ export default function HeroMotorSection({
                 onClick={handleTankAlertClick}
                 className="px-4 py-2 rounded-xl bg-rose-500 hover:bg-rose-400 text-white text-xs font-extrabold shadow-[0_0_20px_rgba(244,63,94,0.35)] transition-all whitespace-nowrap"
               >
-                Tanki Full Hai 🚨
+                टंकी फुल है 🚨
               </motion.button>
             </div>
           </div>

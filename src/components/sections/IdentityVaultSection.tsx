@@ -46,13 +46,13 @@ export default function IdentityVaultSection({
       <div className="flex flex-col sm:flex-row items-start sm:items-end justify-between gap-4 mb-8">
         <div>
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-blue-400/20 bg-blue-500/10 text-blue-300 text-[11px] font-mono font-semibold uppercase tracking-wider mb-2.5">
-            <ShieldCheck className="w-3.5 h-3.5" /> Aadhaar & ID Verification
+            <ShieldCheck className="w-3.5 h-3.5" /> आधार और ID वेरिफिकेशन
           </div>
           <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-white">
-            Zaroori ID Papers.
+            ज़रूरी ID पेपर्स।
           </h2>
           <p className="text-xs sm:text-sm text-slate-400 mt-1">
-            Aadhaar Card, College ID, Police Verification aur Rent Agreement yahan save rakhein.
+            Aadhaar Card, College ID, Police Verification और Rent Agreement यहाँ सेव रखें।
           </p>
         </div>
 
@@ -62,7 +62,7 @@ export default function IdentityVaultSection({
           onClick={() => setIsModalOpen(true)}
           className="px-5 py-2.5 rounded-full bg-white text-black hover:bg-slate-200 text-xs sm:text-sm font-extrabold flex items-center gap-2 shadow-[0_0_25px_rgba(255,255,255,0.2)] transition-all"
         >
-          <Upload className="w-4 h-4 stroke-[2.5]" /> ID Upload Karein
+          <Upload className="w-4 h-4 stroke-[2.5]" /> ID अपलोड करें
         </motion.button>
       </div>
 
@@ -110,7 +110,7 @@ export default function IdentityVaultSection({
                   onClick={() => onVerify(doc.id)}
                   className="w-full mt-4 py-2.5 rounded-full bg-emerald-500 hover:bg-emerald-400 text-black text-xs font-extrabold transition-all shadow-[0_0_20px_rgba(16,185,129,0.25)]"
                 >
-                  Verify Karein ✓
+                  वेरिफाई करें ✓
                 </motion.button>
               )}
             </AceternityCard>

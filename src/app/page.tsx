@@ -485,23 +485,23 @@ export default function Home() {
 
     if (willBeOn) {
       triggerNativeHaptic("MEDIUM");
-      const msg = `${activeProperty.propertyName} me paani ki motor CHALU hai! Tanki / balti bhar lein (${autoOffMins} min).`;
-      triggerToast("💧 Motor Chalu Ho Gayi!", msg, "water");
-      triggerServerPush("💧 Paani ki Motor Chalu Hai!", msg, "motor-alert");
+      const msg = `${activeProperty.propertyName} में पानी की मोटर चालू है! टंकी / बाल्टी भर लें (${autoOffMins} मिनट)।`;
+      triggerToast("💧 मोटर चालू हो गई!", msg, "water");
+      triggerServerPush("💧 पानी की मोटर चालू है!", msg, "motor-alert");
     } else {
       triggerNativeHaptic("LIGHT");
-      const msg = "Paani ki motor band kar di gayi hai.";
-      triggerToast("⛔ Motor Band Ho Gayi", msg, "info");
-      triggerServerPush("⛔ Paani ki Motor Band", msg, "motor-alert");
+      const msg = "पानी की मोटर बंद कर दी गई है।";
+      triggerToast("⛔ मोटर बंद हो गई", msg, "info");
+      triggerServerPush("⛔ पानी की मोटर बंद", msg, "motor-alert");
     }
   };
 
   // Tank Full Alert
   const handleAlertTankFull = () => {
     triggerNativeHaptic("HEAVY");
-    const msg = "Tanki bhar gayi hai aur paani beh raha hai! Kripya motor band karein.";
-    triggerToast("🚨 TANKI FULL ALERT!", msg, "alarm");
-    triggerServerPush("🚨 TANKI BHAR GAYI HAI!", msg, "tank-full");
+    const msg = "टंकी भर गई है और पानी बह रहा है! कृपया मोटर बंद करें।";
+    triggerToast("🚨 टंकी फुल अलर्ट!", msg, "alarm");
+    triggerServerPush("🚨 टंकी भर गई है!", msg, "tank-full");
   };
 
   // Complaints

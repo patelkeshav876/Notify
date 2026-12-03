@@ -97,12 +97,12 @@ export default function AuthModal({
             </div>
             <div>
               <h3 className="text-base font-extrabold text-white">
-                {tab === "login" ? "Account Login Karein" : "Naya Account Banayein"}
+                {tab === "login" ? "अकाउंट लॉगिन करें" : "नया अकाउंट बनाएं"}
               </h3>
               <p className="text-[11px] text-slate-400">
                 {tab === "login"
-                  ? "Apna phone/email aur password daalein"
-                  : "Hostel / Flat resident ke liye naya account"}
+                  ? "अपना फ़ोन/ईमेल और पासवर्ड डालें"
+                  : "हॉस्टल / फ़्लैट में रहने वालों के लिए नया अकाउंट"}
               </p>
             </div>
           </div>
@@ -181,12 +181,12 @@ export default function AuthModal({
               d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"
             />
           </svg>
-          <span>Google se Continue Karein</span>
+          <span>Google से लॉगिन करें</span>
         </button>
 
         <div className="flex items-center gap-3 mb-4">
           <div className="h-px flex-1 bg-white/[0.08]" />
-          <span className="text-[10px] font-mono text-slate-500">YA EMAIL / PHONE SE</span>
+          <span className="text-[10px] font-mono text-slate-500">या EMAIL / PHONE से</span>
           <div className="h-px flex-1 bg-white/[0.08]" />
         </div>
 
@@ -225,7 +225,7 @@ export default function AuthModal({
               disabled={loading}
               className="w-full py-3 rounded-full bg-cyan-400 hover:bg-cyan-300 text-black text-xs font-extrabold transition-all"
             >
-              {loading ? "Checking..." : "Login Karein"}
+              {loading ? "चेक हो रहा है..." : "लॉगिन करें"}
             </button>
 
             {/* Quick Test Accounts Helper */}
@@ -354,7 +354,7 @@ export default function AuthModal({
               disabled={loading}
               className="w-full py-3 rounded-full bg-white text-black hover:bg-slate-200 text-xs font-extrabold transition-all"
             >
-              {loading ? "Account ban raha hai..." : "Account Banayein aur Login Karein"}
+              {loading ? "अकाउंट बन रहा है..." : "अकाउंट बनाएं और लॉगिन करें"}
             </button>
           </form>
         )}

@@ -90,10 +90,10 @@ export default function DeveloperPanel({
               <Shield className="w-3.5 h-3.5" /> Developer Control Panel
             </div>
             <h2 className="text-2xl font-extrabold text-white">
-              Hostels & Admins Manage Karein
+              हॉस्टल और Admin मैनेज करें
             </h2>
             <p className="text-xs text-slate-400 mt-0.5">
-              Sirf Developer naye hostels add kar sakta hai aur Owner (Admin) bana sakta hai.
+              सिर्फ़ Developer नए हॉस्टल जोड़ सकता है और Owner (Admin) बना सकता है।
             </p>
           </div>
 
@@ -102,7 +102,7 @@ export default function DeveloperPanel({
               onClick={() => setShowHostelForm(true)}
               className="px-4 py-2 rounded-full bg-white text-black hover:bg-slate-200 text-xs font-extrabold flex items-center gap-1.5"
             >
-              <Plus className="w-3.5 h-3.5" /> Naya Hostel Add Karein
+              <Plus className="w-3.5 h-3.5" /> नया हॉस्टल जोड़ें
             </button>
             <button
               onClick={() => {
@@ -111,7 +111,7 @@ export default function DeveloperPanel({
               }}
               className="px-4 py-2 rounded-full bg-acid text-black hover:brightness-110 text-xs font-extrabold flex items-center gap-1.5"
             >
-              <UserPlus className="w-3.5 h-3.5" /> Admin (Owner) Banayein
+              <UserPlus className="w-3.5 h-3.5" /> Admin (Owner) बनाएं
             </button>
           </div>
         </div>

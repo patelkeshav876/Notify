@@ -41,13 +41,13 @@ export default function NoticeTickerSection({ notices, role, onAddNotice }: Noti
       <div className="flex flex-col sm:flex-row items-start sm:items-end justify-between gap-4 mb-8">
         <div>
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-violet-400/20 bg-violet-500/10 text-violet-300 text-[11px] font-mono font-semibold uppercase tracking-wider mb-2.5">
-            <Megaphone className="w-3.5 h-3.5" /> Sabhi Ke Liye Soochna
+            <Megaphone className="w-3.5 h-3.5" /> सभी के लिए सूचना
           </div>
           <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-white">
-            Zaroori Soochna (Notices).
+            ज़रूरी सूचना (Notices)।
           </h2>
           <p className="text-xs sm:text-sm text-slate-400 mt-1">
-            Tanki safai, gate timing ya building ki zaroori jankari sabko ek saath bhejein.
+            टंकी सफाई, गेट टाइमिंग या बिल्डिंग की ज़रूरी जानकारी सबको एक साथ भेजें।
           </p>
         </div>
 
@@ -58,7 +58,7 @@ export default function NoticeTickerSection({ notices, role, onAddNotice }: Noti
             onClick={() => setIsModalOpen(true)}
             className="px-5 py-2.5 rounded-full bg-white text-black hover:bg-slate-200 text-xs sm:text-sm font-extrabold flex items-center gap-2 shadow-[0_0_25px_rgba(255,255,255,0.2)] transition-all"
           >
-            <Plus className="w-4 h-4 stroke-[2.5]" /> Nayi Soochna Bhejein
+            <Plus className="w-4 h-4 stroke-[2.5]" /> नई सूचना भेजें
           </motion.button>
         )}
       </div>
