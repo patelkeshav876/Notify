@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
-import { getOrCreateVapidKeys, getSubscriptions } from "@/lib/pushServer";
+import { getOrCreateVapidKeys, getAllSubscriptionsCombined } from "@/lib/pushServer";
 
 export async function GET() {
   const keys = getOrCreateVapidKeys();
-  const subs = getSubscriptions();
+  const subs = await getAllSubscriptionsCombined();
 
   if (!keys) {
     return NextResponse.json(

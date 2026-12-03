@@ -7,9 +7,11 @@ export async function POST(req: NextRequest) {
     const { subscription, nativeToken, platform, role, label } = body;
 
     if (nativeToken) {
-      const subs = saveSubscription({
+      const subs = await saveSubscription({
         endpoint: `native:${platform || "android"}:${nativeToken}`,
         keys: { p256dh: nativeToken, auth: "native-fcm" },
+        nativeToken,
+        platform: platform || "android",
         role: role || "tenant",
         label: label || "Mobile App",
         subscribedAt: new Date().toISOString(),
@@ -27,9 +29,10 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const subs = saveSubscription({
+    const subs = await saveSubscription({
       endpoint: subscription.endpoint,
       keys: subscription.keys,
+      platform: "web",
       role: role || "tenant",
       label: label || "Resident Phone",
       subscribedAt: new Date().toISOString(),

@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { createClient } from "@supabase/supabase-js";
 
 const DATA_DIR = path.join(process.cwd(), "data");
 const VAPID_FILE = path.join(DATA_DIR, "vapid.json");
@@ -12,11 +13,38 @@ function ensureDataDir() {
   }
 }
 
+function getServerSupabase() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL || "";
+  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "";
+  if (!url || !key || url.includes("your-project-id")) return null;
+  return createClient(url, key);
+}
+
 function getWebPush() {
   try {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     return require("web-push");
   } catch {
+    return null;
+  }
+}
+
+function getFirebaseMessaging() {
+  const rawJson = process.env.FIREBASE_SERVICE_ACCOUNT || "";
+  if (!rawJson) return null;
+
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const admin = require("firebase-admin");
+    if (!admin.apps || admin.apps.length === 0) {
+      const serviceAccount = JSON.parse(rawJson);
+      admin.initializeApp({
+        credential: admin.credential.cert(serviceAccount),
+      });
+    }
+    return admin.messaging();
+  } catch (err) {
+    console.error("[FCM] Init error:", err);
     return null;
   }
 }
@@ -50,6 +78,8 @@ export interface StoredSubscription {
     p256dh: string;
     auth: string;
   };
+  nativeToken?: string;
+  platform?: string;
   role?: "owner" | "tenant";
   label?: string;
   subscribedAt: string;
@@ -65,7 +95,37 @@ export function getSubscriptions(): StoredSubscription[] {
   }
 }
 
-export function saveSubscription(sub: StoredSubscription): StoredSubscription[] {
+export async function getAllSubscriptionsCombined(): Promise<StoredSubscription[]> {
+  const localSubs = getSubscriptions();
+  const map = new Map<string, StoredSubscription>();
+  for (const s of localSubs) map.set(s.endpoint, s);
+
+  const sb = getServerSupabase();
+  if (sb) {
+    try {
+      const { data } = await sb.from("push_subscriptions").select("*");
+      if (data) {
+        for (const row of data) {
+          map.set(row.endpoint, {
+            endpoint: row.endpoint,
+            keys: row.keys || { p256dh: row.native_token || "", auth: "native-fcm" },
+            nativeToken: row.native_token || undefined,
+            platform: row.platform || "web",
+            role: row.role || "tenant",
+            label: row.label || "Resident Phone",
+            subscribedAt: row.created_at || new Date().toISOString(),
+          });
+        }
+      }
+    } catch {}
+  }
+
+  return Array.from(map.values());
+}
+
+export async function saveSubscription(
+  sub: StoredSubscription
+): Promise<StoredSubscription[]> {
   ensureDataDir();
   const subs = getSubscriptions();
   const exists = subs.findIndex((s) => s.endpoint === sub.endpoint);
@@ -75,7 +135,26 @@ export function saveSubscription(sub: StoredSubscription): StoredSubscription[] 
     subs.push(sub);
   }
   fs.writeFileSync(SUBS_FILE, JSON.stringify(subs, null, 2), "utf-8");
-  return subs;
+
+  // Also persist to Supabase so subscriptions survive Render redeploys
+  const sb = getServerSupabase();
+  if (sb) {
+    try {
+      await sb.from("push_subscriptions").upsert(
+        {
+          endpoint: sub.endpoint,
+          keys: sub.keys,
+          native_token: sub.nativeToken || null,
+          platform: sub.platform || "web",
+          role: sub.role || "tenant",
+          label: sub.label || "Resident Phone",
+        },
+        { onConflict: "endpoint" }
+      );
+    } catch {}
+  }
+
+  return getAllSubscriptionsCombined();
 }
 
 export async function sendPushBroadcast(payload: {
@@ -84,45 +163,83 @@ export async function sendPushBroadcast(payload: {
   url?: string;
   tag?: string;
 }) {
-  const webpush = getWebPush();
-  const keys = getOrCreateVapidKeys();
-  if (!webpush || !keys) {
-    return { sent: 0, failed: 0, note: "web-push package not installed yet" };
-  }
-
-  webpush.setVapidDetails(
-    "mailto:owner@jalgriha.local",
-    keys.publicKey,
-    keys.privateKey
+  const allSubs = await getAllSubscriptionsCombined();
+  const webSubs = allSubs.filter((s) => !s.endpoint.startsWith("native:") && !s.nativeToken);
+  const nativeTokens = Array.from(
+    new Set(
+      allSubs
+        .filter((s) => s.endpoint.startsWith("native:") || Boolean(s.nativeToken))
+        .map((s) => s.nativeToken || s.keys?.p256dh)
+        .filter(Boolean)
+    )
   );
 
-  const subs = getSubscriptions();
   let sent = 0;
   let failed = 0;
-  const validSubs: StoredSubscription[] = [];
 
-  await Promise.all(
-    subs.map(async (sub) => {
-      try {
-        await webpush.sendNotification(sub, JSON.stringify(payload));
-        sent++;
-        validSubs.push(sub);
-      } catch (err: unknown) {
-        failed++;
-        const statusCode = (err as { statusCode?: number })?.statusCode;
-        // Keep subscription unless it's expired/gone (404 or 410)
-        if (statusCode !== 404 && statusCode !== 410) {
-          validSubs.push(sub);
+  // 1. Send Web Push (Chrome / Safari PWA)
+  const webpush = getWebPush();
+  const keys = getOrCreateVapidKeys();
+  if (webpush && keys && webSubs.length > 0) {
+    webpush.setVapidDetails(
+      "mailto:owner@jalgriha.local",
+      keys.publicKey,
+      keys.privateKey
+    );
+
+    const validLocal: StoredSubscription[] = [];
+    await Promise.all(
+      webSubs.map(async (sub) => {
+        try {
+          await webpush.sendNotification(sub, JSON.stringify(payload));
+          sent++;
+          validLocal.push(sub);
+        } catch (err: unknown) {
+          failed++;
+          const statusCode = (err as { statusCode?: number })?.statusCode;
+          if (statusCode !== 404 && statusCode !== 410) {
+            validLocal.push(sub);
+          }
         }
-      }
-    })
-  );
-
-  if (validSubs.length !== subs.length) {
-    fs.writeFileSync(SUBS_FILE, JSON.stringify(validSubs, null, 2), "utf-8");
+      })
+    );
   }
 
-  return { sent, failed, total: validSubs.length };
+  // 2. Send Native FCM Push (Android .apk & iOS via Firebase Admin)
+  const messaging = getFirebaseMessaging();
+  if (messaging && nativeTokens.length > 0) {
+    try {
+      const fcmRes = await messaging.sendEachForMulticast({
+        tokens: nativeTokens,
+        notification: {
+          title: payload.title,
+          body: payload.body,
+        },
+        data: {
+          url: payload.url || "/",
+          tag: payload.tag || "jalgriha-alert",
+        },
+        android: {
+          priority: "high",
+          notification: {
+            sound: "default",
+          },
+        },
+      });
+      sent += fcmRes.successCount || 0;
+      failed += fcmRes.failureCount || 0;
+    } catch (err) {
+      console.error("[FCM] Multicast send error:", err);
+      failed += nativeTokens.length;
+    }
+  }
+
+  return {
+    sent,
+    failed,
+    webSubscribers: webSubs.length,
+    nativeSubscribers: nativeTokens.length,
+  };
 }
 
 // Property Registration Details (Tenant-facing essentials only)
@@ -133,12 +250,11 @@ export interface PropertyProfile {
   waterTiming: string;
   upiOrPaymentNote: string;
   houseRules: string;
-  registeredAt?: string;
 }
 
 const DEFAULT_PROPERTY: PropertyProfile = {
   propertyName: "Shanti Niwas & Hostel",
-  houseType: "Mixed (Flats + Student Hostel)",
+  houseType: "Mixed (Flats + Hostel)",
   waterSource: "Shared Borewell + Overhead Tank",
   waterTiming: "7:00 AM & 6:30 PM Daily",
   upiOrPaymentNote: "owner@upi",
