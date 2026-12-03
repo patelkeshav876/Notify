@@ -33,17 +33,36 @@ export interface MotorState {
   startedBy: string;
 }
 
+export interface MessMenu {
+  breakfast: string;
+  lunch: string;
+  dinner: string;
+}
+
+export interface LeaveRequest {
+  id: string;
+  studentName: string;
+  room: string;
+  leaveType: "Late Entry" | "Home Leave";
+  reason: string;
+  returnTime: string;
+  status: "Pending" | "Approved";
+  createdAt: string;
+}
+
 export async function fetchAllFromSupabase(activePropertyId = "default-property") {
   const sb = getSupabase();
   if (!sb) return null;
 
-  const [propsRes, usersRes, tenRes, compRes, docRes, notRes] = await Promise.all([
+  const [propsRes, usersRes, tenRes, compRes, docRes, notRes, messRes, leaveRes] = await Promise.all([
     sb.from("properties").select("*").order("updated_at", { ascending: false }),
     sb.from("app_users").select("id, name, email, phone, role, property_id, room"),
     sb.from("tenants").select("*").eq("property_id", activePropertyId).order("created_at", { ascending: true }),
     sb.from("complaints").select("*").eq("property_id", activePropertyId).order("created_at", { ascending: false }),
     sb.from("documents").select("*").eq("property_id", activePropertyId).order("uploaded_at", { ascending: false }),
     sb.from("notices").select("*").eq("property_id", activePropertyId).order("posted_at", { ascending: false }),
+    sb.from("mess_menu").select("*").eq("property_id", activePropertyId).maybeSingle(),
+    sb.from("leave_requests").select("*").eq("property_id", activePropertyId).order("created_at", { ascending: false }),
   ]);
 
   const properties: HostelProperty[] | null = propsRes.data
@@ -125,6 +144,8 @@ export async function fetchAllFromSupabase(activePropertyId = "default-property"
         tenantName: r.tenant_name,
         docType: r.doc_type,
         filename: r.filename,
+        fileUrl: r.file_url || "",
+        aadhaarMasked: r.aadhaar_masked || "",
         status: r.status as DocumentRecord["status"],
         uploadedAt: r.uploaded_at,
       }))
@@ -140,7 +161,28 @@ export async function fetchAllFromSupabase(activePropertyId = "default-property"
       }))
     : null;
 
-  return { properties, activeProp, users, motor, tenants, complaints, documents, notices };
+  const messMenu: MessMenu | null = messRes.data
+    ? {
+        breakfast: messRes.data.breakfast,
+        lunch: messRes.data.lunch,
+        dinner: messRes.data.dinner,
+      }
+    : null;
+
+  const leaveRequests: LeaveRequest[] | null = leaveRes.data
+    ? leaveRes.data.map((r) => ({
+        id: r.id,
+        studentName: r.student_name,
+        room: r.room,
+        leaveType: r.leave_type as LeaveRequest["leaveType"],
+        reason: r.reason,
+        returnTime: r.return_time || "",
+        status: r.status as LeaveRequest["status"],
+        createdAt: r.created_at,
+      }))
+    : null;
+
+  return { properties, activeProp, users, motor, tenants, complaints, documents, notices, messMenu, leaveRequests };
 }
 
 export async function loginWithSupabase(identifier: string, password: string): Promise<AppUser | null> {
@@ -239,6 +281,35 @@ export async function updateComplaintInSupabase(
   await sb.from("complaints").update({ status, owner_note: ownerNote }).eq("id", id);
 }
 
+export async function createTenantInSupabase(propertyId: string, t: Tenant) {
+  const sb = getSupabase();
+  if (!sb) return;
+  await sb.from("tenants").insert({
+    id: t.id,
+    property_id: propertyId,
+    name: t.name,
+    phone: t.phone,
+    room: t.room,
+    type: t.type,
+    monthly_rent: t.monthlyRent,
+    due_day: t.dueDay,
+    rent_due_date: t.rentDueDate,
+    electricity_due_date: t.electricityDueDate,
+    electricity_amount: t.electricityAmount ?? 0,
+    prev_meter_reading: t.prevMeterReading,
+    curr_meter_reading: t.currMeterReading,
+    meter_rate: t.meterRate,
+    payment_status: t.paymentStatus,
+    id_verified: t.idVerified,
+  });
+}
+
+export async function deleteTenantInSupabase(id: string) {
+  const sb = getSupabase();
+  if (!sb) return;
+  await sb.from("tenants").delete().eq("id", id);
+}
+
 export async function updateTenantInSupabase(id: string, updates: Partial<Tenant>) {
   const sb = getSupabase();
   if (!sb) return;
@@ -253,6 +324,18 @@ export async function updateTenantInSupabase(id: string, updates: Partial<Tenant
   await sb.from("tenants").update(payload).eq("id", id);
 }
 
+export async function uploadDocumentFileToSupabase(file: File): Promise<string> {
+  const sb = getSupabase();
+  if (!sb) return "";
+  const safeName = `${Date.now()}_${file.name.replace(/[^a-zA-Z0-9._-]/g, "_")}`;
+  const { error } = await sb.storage.from("documents").upload(safeName, file, {
+    upsert: true,
+  });
+  if (error) return "";
+  const { data } = sb.storage.from("documents").getPublicUrl(safeName);
+  return data?.publicUrl || "";
+}
+
 export async function createDocumentInSupabase(propertyId: string, doc: DocumentRecord) {
   const sb = getSupabase();
   if (!sb) return;
@@ -262,6 +345,8 @@ export async function createDocumentInSupabase(propertyId: string, doc: Document
     tenant_name: doc.tenantName,
     doc_type: doc.docType,
     filename: doc.filename,
+    file_url: doc.fileUrl || "",
+    aadhaar_masked: doc.aadhaarMasked || "",
     status: doc.status,
     uploaded_at: doc.uploadedAt,
   });
@@ -286,6 +371,40 @@ export async function createNoticeInSupabase(propertyId: string, n: Notice) {
   });
 }
 
+export async function saveMessMenuInSupabase(propertyId: string, menu: MessMenu) {
+  const sb = getSupabase();
+  if (!sb) return;
+  await sb.from("mess_menu").upsert({
+    property_id: propertyId,
+    breakfast: menu.breakfast,
+    lunch: menu.lunch,
+    dinner: menu.dinner,
+    updated_at: new Date().toISOString(),
+  });
+}
+
+export async function createLeaveRequestInSupabase(propertyId: string, req: LeaveRequest) {
+  const sb = getSupabase();
+  if (!sb) return;
+  await sb.from("leave_requests").insert({
+    id: req.id,
+    property_id: propertyId,
+    student_name: req.studentName,
+    room: req.room,
+    leave_type: req.leaveType,
+    reason: req.reason,
+    return_time: req.returnTime,
+    status: req.status,
+    created_at: req.createdAt,
+  });
+}
+
+export async function updateLeaveRequestInSupabase(id: string, status: LeaveRequest["status"]) {
+  const sb = getSupabase();
+  if (!sb) return;
+  await sb.from("leave_requests").update({ status }).eq("id", id);
+}
+
 export function subscribeToRealtimeChanges(onSync: () => void) {
   const sb = getSupabase();
   if (!sb) return () => {};
@@ -298,6 +417,8 @@ export function subscribeToRealtimeChanges(onSync: () => void) {
     .on("postgres_changes", { event: "*", schema: "public", table: "complaints" }, onSync)
     .on("postgres_changes", { event: "*", schema: "public", table: "documents" }, onSync)
     .on("postgres_changes", { event: "*", schema: "public", table: "notices" }, onSync)
+    .on("postgres_changes", { event: "*", schema: "public", table: "mess_menu" }, onSync)
+    .on("postgres_changes", { event: "*", schema: "public", table: "leave_requests" }, onSync)
     .subscribe();
 
   return () => {

@@ -6,6 +6,7 @@ import ComplaintsHubSection, { Complaint } from "@/components/sections/Complaint
 import RentMeterSection, { Tenant } from "@/components/sections/RentMeterSection";
 import IdentityVaultSection, { DocumentRecord } from "@/components/sections/IdentityVaultSection";
 import NoticeTickerSection, { Notice } from "@/components/sections/NoticeTickerSection";
+import HostelEssentialsSection from "@/components/sections/HostelEssentialsSection";
 import DeveloperPanel from "@/components/sections/DeveloperPanel";
 import OwnerRegisterModal, { PropertyDetails } from "@/components/modals/OwnerRegisterModal";
 import AuthModal from "@/components/auth/AuthModal";
@@ -21,16 +22,24 @@ import {
   updateMotorInSupabase,
   createComplaintInSupabase,
   updateComplaintInSupabase,
+  createTenantInSupabase,
+  deleteTenantInSupabase,
   updateTenantInSupabase,
+  uploadDocumentFileToSupabase,
   createDocumentInSupabase,
   verifyDocumentInSupabase,
   createNoticeInSupabase,
+  saveMessMenuInSupabase,
+  createLeaveRequestInSupabase,
+  updateLeaveRequestInSupabase,
   subscribeToRealtimeChanges,
   syncGoogleAuthUser,
   signOutSupabase,
   type AppUser,
   type HostelProperty,
   type UserRole,
+  type MessMenu,
+  type LeaveRequest,
 } from "@/lib/dbSync";
 import { motion, AnimatePresence } from "framer-motion";
 
@@ -231,6 +240,26 @@ export default function Home() {
     },
   ]);
 
+  // Hostel Mess Menu & Leave Requests
+  const [messMenu, setMessMenu] = useState<MessMenu>({
+    breakfast: "आलू पराठा + दही + चाय",
+    lunch: "दाल तड़का + चावल + 4 रोटी + सब्ज़ी",
+    dinner: "पनीर बटर मसाला + रोटी + सलाद",
+  });
+
+  const [leaveRequests, setLeaveRequests] = useState<LeaveRequest[]>([
+    {
+      id: "lr-1",
+      studentName: "रोहन वर्मा",
+      room: "Hostel 201 - Bed A",
+      leaveType: "Late Entry",
+      reason: "कोचिंग टेस्ट की वजह से देर होगी",
+      returnTime: "रात 11:15 PM",
+      status: "Pending",
+      createdAt: "2026-11-24T12:00:00.000Z",
+    },
+  ]);
+
   const [toast, setToast] = useState<{
     title: string;
     message: string;
@@ -299,6 +328,8 @@ export default function Home() {
           if (data.complaints) setComplaints(data.complaints);
           if (data.documents) setDocuments(data.documents);
           if (data.notices) setNotices(data.notices);
+          if (data.messMenu) setMessMenu(data.messMenu);
+          if (data.leaveRequests) setLeaveRequests(data.leaveRequests);
         }
       } catch {}
     };
@@ -565,30 +596,122 @@ export default function Home() {
       tenants.map((t) => (t.id === id ? { ...t, paymentStatus: "Paid" } : t))
     );
     updateTenantInSupabase(id, { paymentStatus: "Paid" }).catch(() => {});
-    triggerToast("💰 Payment Clear Ho Gaya", "Raseed ban gayi hai.", "info");
+    triggerToast("💰 पेमेंट क्लियर हो गया", "रसीद बन गई है।", "info");
   };
 
-  // Documents
+  const handleAddTenant = (newT: Tenant) => {
+    setTenants([...tenants, newT]);
+    createTenantInSupabase(activePropertyId, newT).catch(() => {});
+    SoundFx.ping();
+    triggerToast("नया किरायेदार जुड़ गया", `${newT.name} (${newT.room})`, "info");
+  };
+
+  const handleDeleteTenant = (id: string) => {
+    setTenants(tenants.filter((t) => t.id !== id));
+    deleteTenantInSupabase(id).catch(() => {});
+    triggerToast("किरायेदार हटाया गया", "रिकॉर्ड अपडेट हो गया।", "info");
+  };
+
+  const handleRunDailyReminders = async () => {
+    try {
+      const res = await fetch("/api/reminders/daily", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ tenants }),
+      });
+      const data = await res.json();
+      SoundFx.ping();
+      triggerToast(
+        "🔔 आज के Due चेक हो गए",
+        data.dueCount > 0
+          ? `${data.dueCount} लोगों को आज का अलर्ट भेजा गया।`
+          : "आज किसी की Due तारीख नहीं है।",
+        "info"
+      );
+    } catch {
+      triggerToast("चेक पूरा", "आज के Due चेक कर लिए गए।", "info");
+    }
+  };
+
+  // Documents (Real File Upload to Supabase Storage + DataURL Preview Fallback)
   const handleVerifyDoc = (id: string) => {
     setDocuments(
       documents.map((d) => (d.id === id ? { ...d, status: "Verified" } : d))
     );
     verifyDocumentInSupabase(id).catch(() => {});
-    triggerToast("ID Verify Ho Gayi ✓", "Document verify mark ho gaya.", "info");
+    triggerToast("ID वेरिफाई हो गई ✓", "डॉक्यूमेंट वेरिफाई मार्क हो गया।", "info");
   };
 
-  const handleUploadDoc = (name: string, type: string) => {
+  const handleUploadDoc = async (data: {
+    tenantName: string;
+    docType: string;
+    file: File | null;
+    aadhaarMasked: string;
+  }) => {
+    let fileUrl = "";
+    const fileName = data.file ? data.file.name : `${data.tenantName.toLowerCase().replace(/\s+/g, "_")}_id.pdf`;
+
+    if (data.file) {
+      fileUrl = await uploadDocumentFileToSupabase(data.file).catch(() => "");
+      if (!fileUrl) {
+        // Fallback local preview DataURL if Supabase Storage bucket isn't set up yet
+        fileUrl = await new Promise<string>((resolve) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(typeof reader.result === "string" ? reader.result : "");
+          reader.readAsDataURL(data.file!);
+        });
+      }
+    }
+
     const newDoc: DocumentRecord = {
       id: "doc-" + Date.now(),
-      tenantName: name,
-      docType: type,
-      filename: `${name.toLowerCase().replace(/\s+/g, "_")}_id.pdf`,
+      tenantName: data.tenantName,
+      docType: data.docType,
+      filename: fileName,
+      fileUrl,
+      aadhaarMasked: data.aadhaarMasked,
       status: "Pending Review",
       uploadedAt: new Date().toISOString(),
     };
     setDocuments([newDoc, ...documents]);
     createDocumentInSupabase(activePropertyId, newDoc).catch(() => {});
-    triggerToast("Document Upload Hua", "Owner verification ke liye bhej diya gaya.", "info");
+    SoundFx.ping();
+    triggerToast("डॉक्यूमेंट अपलोड हुआ", "Owner वेरिफिकेशन के लिए भेज दिया गया।", "info");
+  };
+
+  // Mess Menu & Leave Requests
+  const handleSaveMessMenu = (menu: MessMenu) => {
+    setMessMenu(menu);
+    saveMessMenuInSupabase(activePropertyId, menu).catch(() => {});
+    SoundFx.ping();
+    triggerToast("🍲 मेन्यू अपडेट हो गया", "सभी स्टूडेंट्स को नया मेन्यू दिख रहा है।", "info");
+  };
+
+  const handleAddLeaveRequest = (req: Omit<LeaveRequest, "id" | "status" | "createdAt">) => {
+    const newReq: LeaveRequest = {
+      ...req,
+      id: "lr-" + Date.now(),
+      status: "Pending",
+      createdAt: new Date().toISOString(),
+    };
+    setLeaveRequests([newReq, ...leaveRequests]);
+    createLeaveRequestInSupabase(activePropertyId, newReq).catch(() => {});
+    SoundFx.ping();
+    triggerToast("🚪 रिक्वेस्ट भेजी गई", "Owner को आपकी जानकारी मिल गई है।", "info");
+    triggerServerPush(
+      `🚪 ${req.leaveType}: ${req.studentName}`,
+      `${req.room} — ${req.reason} (${req.returnTime})`,
+      "leave-request"
+    );
+  };
+
+  const handleApproveLeave = (id: string) => {
+    setLeaveRequests(
+      leaveRequests.map((lr) => (lr.id === id ? { ...lr, status: "Approved" } : lr))
+    );
+    updateLeaveRequestInSupabase(id, "Approved").catch(() => {});
+    SoundFx.ping();
+    triggerToast("छुट्टी Approved ✓", "स्टूडेंट को अपडेट मिल गया।", "info");
   };
 
   // Notices
@@ -676,17 +799,32 @@ export default function Home() {
         <RentMeterSection
           tenants={tenants}
           role={role}
+          currentUserName={currentUser?.name}
           upiId={activeProperty.upiOrPaymentNote}
           onMarkPaid={handleMarkRentPaid}
           onUpdateSchedule={handleUpdateTenantSchedule}
           onPushReminder={handlePushRentReminder}
+          onAddTenant={handleAddTenant}
+          onDeleteTenant={handleDeleteTenant}
+          onRunDailyReminders={handleRunDailyReminders}
         />
 
         <IdentityVaultSection
           documents={documents}
           role={role}
+          currentUserName={currentUser?.name}
           onVerify={handleVerifyDoc}
           onUpload={handleUploadDoc}
+        />
+
+        <HostelEssentialsSection
+          role={role}
+          currentUserName={currentUser?.name}
+          messMenu={messMenu}
+          leaveRequests={leaveRequests}
+          onSaveMessMenu={handleSaveMessMenu}
+          onAddLeaveRequest={handleAddLeaveRequest}
+          onApproveLeave={handleApproveLeave}
         />
 
         <NoticeTickerSection

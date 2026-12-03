@@ -15,6 +15,8 @@ import {
   BellRing,
   SlidersHorizontal,
   X,
+  Plus,
+  Trash2,
 } from "lucide-react";
 import confetti from "canvas-confetti";
 import type { UserRole } from "@/lib/dbSync";
@@ -29,7 +31,7 @@ export interface Tenant {
   dueDay: number;
   rentDueDate: string; // YYYY-MM-DD
   electricityDueDate: string; // YYYY-MM-DD
-  electricityAmount?: number; // Direct override if set by owner
+  electricityAmount?: number;
   prevMeterReading: number;
   currMeterReading: number;
   meterRate: number;
@@ -41,28 +43,59 @@ export interface Tenant {
 interface RentProps {
   tenants: Tenant[];
   role: UserRole;
+  currentUserName?: string;
   upiId?: string;
   onMarkPaid: (id: string) => void;
   onUpdateSchedule: (id: string, updates: Partial<Tenant>) => void;
   onPushReminder: (tenant: Tenant, totalBill: number) => void;
+  onAddTenant: (tenant: Tenant) => void;
+  onDeleteTenant: (id: string) => void;
+  onRunDailyReminders: () => void;
 }
 
 export default function RentMeterSection({
   tenants,
   role,
+  currentUserName,
   upiId = "owner@upi",
   onMarkPaid,
   onUpdateSchedule,
   onPushReminder,
+  onAddTenant,
+  onDeleteTenant,
+  onRunDailyReminders,
 }: RentProps) {
   const [activeReceipt, setActiveReceipt] = useState<Tenant | null>(null);
   const [editingTenant, setEditingTenant] = useState<Tenant | null>(null);
+  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
 
   // Edit Schedule Modal State
   const [editRentAmount, setEditRentAmount] = useState(0);
   const [editRentDate, setEditRentDate] = useState("");
   const [editElecAmount, setEditElecAmount] = useState(0);
   const [editElecDate, setEditElecDate] = useState("");
+
+  // Add Tenant Modal State
+  const [newName, setNewName] = useState("");
+  const [newPhone, setNewPhone] = useState("");
+  const [newRoom, setNewRoom] = useState("");
+  const [newType, setNewType] = useState("Student Hostel");
+  const [newRent, setNewRent] = useState(6500);
+  const [newRentDate, setNewRentDate] = useState("2026-12-05");
+
+  const isAdmin = role === "admin" || role === "developer";
+
+  // Privacy: if logged in as a Resident ('user') and their name matches a tenant record, show only their own card
+  const visibleTenants =
+    !isAdmin && currentUserName
+      ? tenants.filter((t) =>
+          t.name.toLowerCase().includes(currentUserName.toLowerCase().split(" ")[0])
+        ).length > 0
+        ? tenants.filter((t) =>
+            t.name.toLowerCase().includes(currentUserName.toLowerCase().split(" ")[0])
+          )
+        : tenants
+      : tenants;
 
   const openScheduleModal = (t: Tenant) => {
     const meterUnits = Math.max(0, t.currMeterReading - t.prevMeterReading);
@@ -95,19 +128,48 @@ export default function RentMeterSection({
     setEditingTenant(null);
   };
 
+  const handleCreateTenant = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newName || !newRoom) return;
+    const dayFromDate = newRentDate ? parseInt(newRentDate.split("-")[2], 10) || 1 : 1;
+    onAddTenant({
+      id: "t-" + Date.now(),
+      name: newName,
+      phone: newPhone,
+      room: newRoom,
+      type: newType,
+      monthlyRent: Number(newRent) || 0,
+      dueDay: dayFromDate,
+      rentDueDate: newRentDate,
+      electricityDueDate: newRentDate,
+      electricityAmount: 0,
+      prevMeterReading: 0,
+      currMeterReading: 0,
+      meterRate: 9,
+      paymentStatus: "Pending",
+      idVerified: false,
+    });
+    setNewName("");
+    setNewPhone("");
+    setNewRoom("");
+    setIsAddModalOpen(false);
+  };
+
   const getElecBill = (t: Tenant) => {
     if (t.electricityAmount !== undefined) return t.electricityAmount;
     const units = Math.max(0, t.currMeterReading - t.prevMeterReading);
     return units * t.meterRate;
   };
 
-  const totalPending = tenants
+  const totalPending = visibleTenants
     .filter((t) => t.paymentStatus === "Pending")
     .reduce((acc, t) => acc + t.monthlyRent + getElecBill(t), 0);
 
-  const paidCount = tenants.filter((t) => t.paymentStatus === "Paid").length;
+  const paidCount = visibleTenants.filter((t) => t.paymentStatus === "Paid").length;
   const progressPct =
-    tenants.length > 0 ? Math.round((paidCount / tenants.length) * 100) : 0;
+    visibleTenants.length > 0
+      ? Math.round((paidCount / visibleTenants.length) * 100)
+      : 0;
 
   const handlePaid = (t: Tenant) => {
     onMarkPaid(t.id);
@@ -120,7 +182,7 @@ export default function RentMeterSection({
 
   return (
     <section id="rent" className="py-16 px-3 sm:px-4 max-w-5xl mx-auto">
-      <div className="flex flex-col md:flex-row items-start md:items-end justify-between gap-4 mb-8">
+      <div className="flex flex-col md:flex-row items-start md:items-end justify-between gap-4 mb-6">
         <div>
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-emerald-400/20 bg-emerald-500/10 text-emerald-300 text-[11px] font-mono font-semibold uppercase tracking-wider mb-2.5">
             <IndianRupee className="w-3.5 h-3.5" /> किराया और बिजली बिल
@@ -133,11 +195,11 @@ export default function RentMeterSection({
           </p>
         </div>
 
-        {/* Fintech Summary Pill */}
+        {/* Summary Pill */}
         <div className="w-full md:w-auto p-4 rounded-3xl border border-white/[0.08] bg-[#0b0c12]/90 backdrop-blur-xl flex items-center justify-between md:justify-start gap-5">
           <div>
             <div className="text-[10px] font-mono uppercase text-slate-400">
-              Pending Dues
+              बाकी किराया
             </div>
             <div className="text-2xl font-black font-mono text-rose-400">
               ₹{totalPending.toLocaleString("en-IN")}
@@ -146,10 +208,10 @@ export default function RentMeterSection({
           <div className="h-9 w-px bg-white/[0.08]" />
           <div>
             <div className="text-[10px] font-mono uppercase text-slate-400">
-              Cleared
+              क्लियर
             </div>
             <div className="text-2xl font-black font-mono text-emerald-400">
-              {paidCount}/{tenants.length}
+              {paidCount}/{visibleTenants.length}
             </div>
           </div>
           <div className="hidden sm:block w-24">
@@ -166,19 +228,37 @@ export default function RentMeterSection({
         </div>
       </div>
 
+      {/* Admin Controls: Add Tenant + Run Daily Auto-Reminder */}
+      {isAdmin && (
+        <div className="flex flex-wrap gap-2.5 mb-6">
+          <button
+            onClick={() => setIsAddModalOpen(true)}
+            className="px-4 py-2 rounded-full bg-white text-black hover:bg-slate-200 text-xs font-extrabold flex items-center gap-1.5 shadow-md"
+          >
+            <Plus className="w-3.5 h-3.5 stroke-[2.5]" /> नया किरायेदार जोड़ें
+          </button>
+          <button
+            onClick={onRunDailyReminders}
+            className="px-4 py-2 rounded-full bg-acid/15 border border-acid/40 text-acid hover:bg-acid/25 text-xs font-extrabold flex items-center gap-1.5"
+          >
+            <BellRing className="w-3.5 h-3.5" /> आज के Due अलर्ट भेजें
+          </button>
+        </div>
+      )}
+
       {/* Tenants Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        {tenants.map((t) => {
+        {visibleTenants.map((t) => {
           const electricityBill = getElecBill(t);
           const totalBill = t.monthlyRent + electricityBill;
           const isPaid = t.paymentStatus === "Paid";
 
           const waMessage = encodeURIComponent(
-            `Hello ${t.name},\nFriendly reminder for ${t.room}.\n• Rent: ₹${t.monthlyRent} (Due: ${formatDate(
+            `Namaste ${t.name},\nFriendly reminder for ${t.room}.\n• Kiraya: ₹${t.monthlyRent} (Date: ${formatDate(
               t.rentDueDate
             )})\n` +
               (electricityBill > 0
-                ? `• Electricity Bill: ₹${electricityBill} (Due: ${formatDate(
+                ? `• Bijli Bill: ₹${electricityBill} (Date: ${formatDate(
                     t.electricityDueDate
                   )})\n`
                 : "") +
@@ -204,13 +284,13 @@ export default function RentMeterSection({
                       {t.idVerified ? (
                         <span
                           className="inline-flex items-center justify-center w-4 h-4 rounded-full bg-emerald-500/20 text-emerald-300 text-[10px]"
-                          title="Govt ID Verified"
+                          title="ID Verified"
                         >
                           ✓
                         </span>
                       ) : (
                         <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-300">
-                          ID Pending
+                          ID बाकी
                         </span>
                       )}
                     </h3>
@@ -219,15 +299,26 @@ export default function RentMeterSection({
                     </span>
                   </div>
 
-                  <span
-                    className={`text-[10px] font-mono font-bold px-2.5 py-1 rounded-full border whitespace-nowrap ${
-                      isPaid
-                        ? "bg-emerald-500/10 text-emerald-300 border-emerald-500/30"
-                        : "bg-rose-500/10 text-rose-300 border-rose-500/30"
-                    }`}
-                  >
-                    {isPaid ? "PAID" : `DUE ₹${totalBill.toLocaleString("en-IN")}`}
-                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <span
+                      className={`text-[10px] font-mono font-bold px-2.5 py-1 rounded-full border whitespace-nowrap ${
+                        isPaid
+                          ? "bg-emerald-500/10 text-emerald-300 border-emerald-500/30"
+                          : "bg-rose-500/10 text-rose-300 border-rose-500/30"
+                      }`}
+                    >
+                      {isPaid ? "PAID" : `DUE ₹${totalBill.toLocaleString("en-IN")}`}
+                    </span>
+                    {isAdmin && (
+                      <button
+                        onClick={() => onDeleteTenant(t.id)}
+                        className="p-1.5 rounded-full bg-white/[0.04] hover:bg-rose-500/20 text-slate-500 hover:text-rose-400 transition-colors"
+                        title="किरायेदार हटाएं"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
                 </div>
 
                 {/* Calendar Due Date Pills */}
@@ -236,7 +327,7 @@ export default function RentMeterSection({
                     className="inline-flex items-center gap-1 text-[10px] font-mono px-2.5 py-1 rounded-full bg-white/[0.04] border border-white/[0.08] text-slate-300"
                     suppressHydrationWarning
                   >
-                    <Calendar className="w-3 h-3 text-cyan-400" /> Rent:{" "}
+                    <Calendar className="w-3 h-3 text-cyan-400" /> किराया:{" "}
                     {formatDate(t.rentDueDate)}
                   </span>
                   {electricityBill > 0 && (
@@ -244,7 +335,7 @@ export default function RentMeterSection({
                       className="inline-flex items-center gap-1 text-[10px] font-mono px-2.5 py-1 rounded-full bg-amber-500/10 border border-amber-400/20 text-amber-300"
                       suppressHydrationWarning
                     >
-                      <Zap className="w-3 h-3" /> Elec:{" "}
+                      <Zap className="w-3 h-3" /> बिजली:{" "}
                       {formatDate(t.electricityDueDate)}
                     </span>
                   )}
@@ -253,7 +344,7 @@ export default function RentMeterSection({
                 {/* Breakdown */}
                 <div className="p-3.5 rounded-2xl bg-white/[0.03] border border-white/[0.06] text-xs space-y-2 my-3">
                   <div className="flex justify-between text-slate-400">
-                    <span>Base Rent</span>
+                    <span>किराया</span>
                     <span className="font-mono text-slate-200">
                       ₹{t.monthlyRent.toLocaleString("en-IN")}
                     </span>
@@ -262,7 +353,7 @@ export default function RentMeterSection({
                   {electricityBill > 0 && (
                     <div className="flex justify-between text-slate-400">
                       <span className="flex items-center gap-1 text-cyan-300">
-                        <Zap className="w-3 h-3" /> Electricity Bill
+                        <Zap className="w-3 h-3" /> बिजली बिल
                       </span>
                       <span className="font-mono text-slate-200">
                         + ₹{electricityBill.toLocaleString("en-IN")}
@@ -271,7 +362,7 @@ export default function RentMeterSection({
                   )}
 
                   <div className="flex justify-between font-bold text-white pt-2 border-t border-white/[0.06]">
-                    <span>Total Monthly</span>
+                    <span>कुल रकम</span>
                     <span className="font-mono text-cyan-glow text-sm">
                       ₹{totalBill.toLocaleString("en-IN")}
                     </span>
@@ -281,7 +372,7 @@ export default function RentMeterSection({
 
               {/* Actions */}
               <div className="space-y-2 pt-2">
-                {(role === "admin" || role === "developer") && (
+                {isAdmin && (
                   <div className="flex gap-2">
                     <button
                       onClick={() => openScheduleModal(t)}
@@ -312,7 +403,7 @@ export default function RentMeterSection({
                     </a>
                   )}
 
-                  {!isPaid && (role === "admin" || role === "developer") ? (
+                  {!isPaid && isAdmin ? (
                     <motion.button
                       whileTap={{ scale: 0.94 }}
                       onClick={() => handlePaid(t)}
@@ -335,6 +426,127 @@ export default function RentMeterSection({
         })}
       </div>
 
+      {/* Add New Tenant Modal */}
+      {isAddModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
+          <motion.div
+            initial={{ opacity: 0, scale: 0.94 }}
+            animate={{ opacity: 1, scale: 1 }}
+            className="w-full max-w-md bg-[#0d0e14] border border-white/[0.1] rounded-3xl p-6 shadow-2xl"
+          >
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-base font-extrabold text-white">
+                नया किरायेदार / स्टूडेंट जोड़ें
+              </h3>
+              <button
+                onClick={() => setIsAddModalOpen(false)}
+                className="w-7 h-7 rounded-full bg-white/[0.06] text-slate-400 hover:text-white flex items-center justify-center"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <form onSubmit={handleCreateTenant} className="space-y-3.5">
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="text-[11px] font-mono text-slate-400 block mb-1">
+                    पूरा नाम
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={newName}
+                    onChange={(e) => setNewName(e.target.value)}
+                    placeholder="e.g. विकास कुमार"
+                    className="w-full px-3 py-2 rounded-2xl bg-white/[0.04] border border-white/[0.08] text-xs text-white"
+                  />
+                </div>
+                <div>
+                  <label className="text-[11px] font-mono text-slate-400 block mb-1">
+                    रूम / बेड नंबर
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={newRoom}
+                    onChange={(e) => setNewRoom(e.target.value)}
+                    placeholder="e.g. Room 205"
+                    className="w-full px-3 py-2 rounded-2xl bg-white/[0.04] border border-white/[0.08] text-xs text-white"
+                  />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="text-[11px] font-mono text-slate-400 block mb-1">
+                    फ़ोन नंबर (WhatsApp)
+                  </label>
+                  <input
+                    type="tel"
+                    value={newPhone}
+                    onChange={(e) => setNewPhone(e.target.value)}
+                    placeholder="+91 9876543210"
+                    className="w-full px-3 py-2 rounded-2xl bg-white/[0.04] border border-white/[0.08] text-xs text-white"
+                  />
+                </div>
+                <div>
+                  <label className="text-[11px] font-mono text-slate-400 block mb-1">
+                    कैटेगरी
+                  </label>
+                  <select
+                    value={newType}
+                    onChange={(e) => setNewType(e.target.value)}
+                    className="w-full px-3 py-2 rounded-2xl bg-[#14151f] border border-white/[0.08] text-xs text-white"
+                  >
+                    <option value="Student Hostel">Student Hostel</option>
+                    <option value="Family Rent">Family Rent</option>
+                    <option value="Working PG">Working PG</option>
+                  </select>
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="text-[11px] font-mono text-slate-400 block mb-1">
+                    महीने का किराया (₹)
+                  </label>
+                  <input
+                    type="number"
+                    required
+                    value={newRent}
+                    onChange={(e) => setNewRent(Number(e.target.value))}
+                    className="w-full px-3 py-2 rounded-2xl bg-white/[0.04] border border-white/[0.08] text-xs text-white"
+                  />
+                </div>
+                <div>
+                  <label className="text-[11px] font-mono text-slate-400 block mb-1">
+                    किराया तारीख
+                  </label>
+                  <input
+                    type="date"
+                    value={newRentDate}
+                    onChange={(e) => setNewRentDate(e.target.value)}
+                    className="w-full px-3 py-2 rounded-2xl bg-white/[0.04] border border-white/[0.08] text-xs text-white [color-scheme:dark]"
+                  />
+                </div>
+              </div>
+              <div className="flex gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setIsAddModalOpen(false)}
+                  className="flex-1 py-2.5 rounded-full border border-white/[0.1] text-xs text-slate-400"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="flex-1 py-2.5 rounded-full bg-white text-black text-xs font-extrabold"
+                >
+                  जोड़ें ✓
+                </button>
+              </div>
+            </form>
+          </motion.div>
+        </div>
+      )}
+
       {/* Owner Calendar & Bill Scheduler Modal */}
       {editingTenant && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
@@ -346,7 +558,7 @@ export default function RentMeterSection({
             <div className="flex items-center justify-between mb-4">
               <div>
                 <h3 className="text-base font-extrabold text-white flex items-center gap-2">
-                  <Calendar className="w-4 h-4 text-cyan-400" /> Schedule Rent & Bills
+                  <Calendar className="w-4 h-4 text-cyan-400" /> तारीख और बिल सेट करें
                 </h3>
                 <p className="text-[11px] text-slate-400">
                   {editingTenant.name} • {editingTenant.room}
@@ -364,7 +576,7 @@ export default function RentMeterSection({
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="text-[11px] font-mono text-slate-400 block mb-1.5">
-                    RENT AMOUNT (₹)
+                    किराया रकम (₹)
                   </label>
                   <input
                     type="number"
@@ -376,7 +588,7 @@ export default function RentMeterSection({
                 </div>
                 <div>
                   <label className="text-[11px] font-mono text-slate-400 block mb-1.5">
-                    RENT DUE DATE
+                    किराया तारीख
                   </label>
                   <input
                     type="date"
@@ -391,7 +603,7 @@ export default function RentMeterSection({
               <div className="grid grid-cols-2 gap-3 pt-2 border-t border-white/[0.06]">
                 <div>
                   <label className="text-[11px] font-mono text-amber-300 block mb-1.5">
-                    ELECTRICITY BILL (₹)
+                    बिजली बिल (₹)
                   </label>
                   <input
                     type="number"
@@ -403,7 +615,7 @@ export default function RentMeterSection({
                 </div>
                 <div>
                   <label className="text-[11px] font-mono text-amber-300 block mb-1.5">
-                    ELECTRICITY DUE DATE
+                    बिजली बिल तारीख
                   </label>
                   <input
                     type="date"
@@ -426,7 +638,7 @@ export default function RentMeterSection({
                   type="submit"
                   className="flex-1 py-2.5 rounded-full bg-white text-black hover:bg-slate-200 text-xs font-extrabold"
                 >
-                  Save Schedule
+                  सेव करें ✓
                 </button>
               </div>
             </form>
@@ -444,7 +656,7 @@ export default function RentMeterSection({
           >
             <div className="text-3xl mb-2">🧾</div>
             <h3 className="text-base font-extrabold text-white">
-              Digital Rent Receipt
+              किराया रसीद (Receipt)
             </h3>
             <p className="text-[11px] font-mono text-slate-400 mb-4">
               VERIFIED TRANSACTION
@@ -452,15 +664,15 @@ export default function RentMeterSection({
 
             <div className="space-y-2.5 text-xs text-left bg-white/[0.03] p-4 rounded-2xl border border-white/[0.06] mb-5">
               <div className="flex justify-between">
-                <span className="text-slate-400">Tenant</span>
+                <span className="text-slate-400">नाम</span>
                 <span className="font-bold text-white">{activeReceipt.name}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-400">Unit</span>
+                <span className="text-slate-400">रूम</span>
                 <span className="text-slate-200">{activeReceipt.room}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-400">Amount Paid</span>
+                <span className="text-slate-400">कुल रकम</span>
                 <span className="font-mono font-bold text-emerald-400">
                   ₹
                   {(
@@ -481,7 +693,7 @@ export default function RentMeterSection({
                 onClick={() => window.print()}
                 className="flex-1 py-2.5 rounded-full bg-white/[0.08] hover:bg-white/[0.14] text-xs font-bold text-white flex items-center justify-center gap-1.5"
               >
-                <Printer className="w-3.5 h-3.5" /> Print PDF
+                <Printer className="w-3.5 h-3.5" /> प्रिंट / PDF
               </button>
               <button
                 onClick={() => setActiveReceipt(null)}
