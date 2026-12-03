@@ -236,7 +236,7 @@ export default function AuthModal({
               <div className="flex flex-wrap gap-1.5">
                 <button
                   type="button"
-                  onClick={() => quickFill("dev@jalgriha.in", "dev1234")}
+                  onClick={() => quickFill("patelkeshav876@gmail.com", "dev1234")}
                   className="px-2.5 py-1 rounded-full bg-violet-500/15 border border-violet-400/30 text-[10px] font-bold text-violet-300"
                 >
                   🛠️ Developer

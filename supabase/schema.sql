@@ -141,10 +141,10 @@ values (
 -- Seed 3 Role Accounts (Developer, Admin/Owner, Resident)
 insert into app_users (id, name, email, phone, password, role, property_id, room)
 values
-  ('u-dev', 'App Developer', 'dev@jalgriha.in', '9999900000', 'dev1234', 'developer', null, 'HQ'),
+  ('u-dev', 'Keshav Patel (Developer)', 'patelkeshav876@gmail.com', '9999900000', 'dev1234', 'developer', null, 'HQ'),
   ('u-admin', 'Ramesh Owner', 'owner@jalgriha.in', '9876500001', 'owner1234', 'admin', 'default-property', 'Owner'),
   ('u-user', 'Rohan Verma', 'rohan@jalgriha.in', '9123456789', 'user1234', 'user', 'default-property', 'Hostel 201 - Bed A')
-on conflict (id) do nothing;
+on conflict (id) do update set email = excluded.email, role = excluded.role;
 
 -- Seed Tenants
 insert into tenants (id, property_id, name, phone, room, type, monthly_rent, due_day, rent_due_date, electricity_due_date, electricity_amount, prev_meter_reading, curr_meter_reading, meter_rate, payment_status, id_verified)

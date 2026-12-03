@@ -333,6 +333,8 @@ export async function signInWithGoogle(): Promise<{ ok: boolean; error?: string 
   return { ok: true };
 }
 
+const DEVELOPER_EMAIL = "patelkeshav876@gmail.com";
+
 export async function syncGoogleAuthUser(): Promise<AppUser | null> {
   const sb = getSupabase();
   if (!sb) return null;
@@ -342,6 +344,7 @@ export async function syncGoogleAuthUser(): Promise<AppUser | null> {
   if (!authUser || !authUser.email) return null;
 
   const cleanEmail = authUser.email.trim().toLowerCase();
+  const isDevEmail = cleanEmail === DEVELOPER_EMAIL;
 
   // Check if Developer already assigned this Gmail as 'admin' or 'developer'
   const { data: existing } = await sb
@@ -356,31 +359,31 @@ export async function syncGoogleAuthUser(): Promise<AppUser | null> {
       name: existing.name,
       email: existing.email,
       phone: existing.phone || "",
-      role: existing.role as UserRole,
-      propertyId: existing.property_id,
+      role: isDevEmail ? "developer" : (existing.role as UserRole),
+      propertyId: isDevEmail ? null : existing.property_id,
       room: existing.room || "",
     };
   }
 
-  // Otherwise create a new Resident ('user') record automatically
+  // Otherwise create a new record (Developer for DEVELOPER_EMAIL, Resident for everyone else)
   const fullName =
     (authUser.user_metadata?.full_name as string) ||
     cleanEmail.split("@")[0] ||
     "Resident";
 
-  const newResident: AppUser = {
-    id: `u-g-${authUser.id.slice(0, 8)}`,
+  const newUser: AppUser = {
+    id: isDevEmail ? "u-dev" : `u-g-${authUser.id.slice(0, 8)}`,
     name: fullName,
     email: cleanEmail,
     phone: "",
     password: "google-oauth-user",
-    role: "user",
-    propertyId: "default-property",
-    room: "Room / Bed Pending",
+    role: isDevEmail ? "developer" : "user",
+    propertyId: isDevEmail ? null : "default-property",
+    room: isDevEmail ? "HQ" : "Room / Bed Pending",
   };
 
-  await createUserInSupabase(newResident);
-  return newResident;
+  await createUserInSupabase(newUser);
+  return newUser;
 }
 
 export async function signOutSupabase() {

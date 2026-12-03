@@ -37,8 +37,8 @@ import { motion, AnimatePresence } from "framer-motion";
 const DEFAULT_USERS: AppUser[] = [
   {
     id: "u-dev",
-    name: "App Developer",
-    email: "dev@jalgriha.in",
+    name: "Keshav Patel (Developer)",
+    email: "patelkeshav876@gmail.com",
     phone: "9999900000",
     password: "dev1234",
     role: "developer",
