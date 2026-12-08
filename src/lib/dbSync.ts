@@ -1,5 +1,6 @@
 import { getSupabase } from "./supabase";
 import { isNativeApp } from "./nativeApp";
+import { App } from "@capacitor/app";
 import type { PropertyDetails } from "@/components/modals/OwnerRegisterModal";
 import type { Complaint } from "@/components/sections/ComplaintsHubSection";
 import type { Tenant } from "@/components/sections/RentMeterSection";
@@ -512,52 +513,47 @@ export async function signInWithGoogle(): Promise<{ ok: boolean; error?: string 
 }
 
 export function listenForNativeGoogleCallback(onSuccess: (user: AppUser) => void) {
-  if (typeof window === "undefined") return () => {};
-  const win = window as unknown as {
-    Capacitor?: {
-      Plugins?: {
-        App?: {
-          addListener: (
-            event: string,
-            cb: (data: { url?: string }) => void
-          ) => Promise<{ remove: () => void }>;
-        };
-      };
-    };
-  };
+  if (typeof window === "undefined" || !isNativeApp()) return () => {};
 
-  const capApp = win.Capacitor?.Plugins?.App;
-  if (!capApp) return () => {};
+  const processUrl = async (url?: string) => {
+    if (!url || !url.startsWith("com.jalgriha.app://auth-callback")) return;
+    const sb = getSupabase();
+    if (!sb) return;
+
+    try {
+      const parsed = new URL(url);
+      const code = parsed.searchParams.get("code");
+      if (code) {
+        await sb.auth.exchangeCodeForSession(code);
+      } else if (parsed.hash) {
+        const hashParams = new URLSearchParams(parsed.hash.replace(/^#/, ""));
+        const access_token = hashParams.get("access_token");
+        const refresh_token = hashParams.get("refresh_token");
+        if (access_token && refresh_token) {
+          await sb.auth.setSession({ access_token, refresh_token });
+        }
+      }
+      const gUser = await syncGoogleAuthUser();
+      if (gUser) onSuccess(gUser);
+    } catch (err) {
+      console.error("[Native OAuth] Callback error:", err);
+    }
+  };
 
   let listenerHandle: { remove: () => void } | null = null;
 
-  capApp
-    .addListener("appUrlOpen", async ({ url }) => {
-      if (!url || !url.startsWith("com.jalgriha.app://auth-callback")) return;
-      const sb = getSupabase();
-      if (!sb) return;
-
-      try {
-        const parsed = new URL(url);
-        const code = parsed.searchParams.get("code");
-        if (code) {
-          await sb.auth.exchangeCodeForSession(code);
-        } else if (parsed.hash) {
-          const hashParams = new URLSearchParams(parsed.hash.replace(/^#/, ""));
-          const access_token = hashParams.get("access_token");
-          const refresh_token = hashParams.get("refresh_token");
-          if (access_token && refresh_token) {
-            await sb.auth.setSession({ access_token, refresh_token });
-          }
-        }
-        const gUser = await syncGoogleAuthUser();
-        if (gUser) onSuccess(gUser);
-      } catch (err) {
-        console.error("[Native OAuth] Callback error:", err);
-      }
-    })
+  App.addListener("appUrlOpen", ({ url }) => {
+    processUrl(url);
+  })
     .then((handle) => {
       listenerHandle = handle;
+    })
+    .catch(() => {});
+
+  // Also check if app was cold-started by the OAuth deep link
+  App.getLaunchUrl()
+    .then((launch) => {
+      if (launch?.url) processUrl(launch.url);
     })
     .catch(() => {});
 

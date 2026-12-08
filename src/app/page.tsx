@@ -320,6 +320,7 @@ export default function Home() {
     const applyGoogleUser = (gUser: AppUser) => {
       setCurrentUser(gUser);
       if (gUser.propertyId) setActivePropertyId(gUser.propertyId);
+      setIsAuthModalOpen(false);
       localStorage.setItem("jg_logged_user", JSON.stringify(gUser));
       window.dispatchEvent(new Event("jg-auth-sync"));
       SoundFx.ping();
