@@ -648,6 +648,12 @@ export default function Home() {
       triggerServerPush("💧 पानी की मोटर चालू है!", msg, "motor-alert").then((res) => {
         if (typeof res?.sent === "number" && res.sent > 0) {
           triggerToast("📢 अलर्ट भेजा गया", `${res.sent} डिवाइस पर मोटर अलर्ट पहुँच गया।`, "info");
+        } else if (typeof res?.sent === "number" && res.sent === 0) {
+          triggerToast(
+            "⚠️ कोई गेस्ट डिवाइस रजिस्टर नहीं मिला",
+            `Render subscribers: ${res.nativeSubscribers ?? 0} native, ${res.webSubscribers ?? 0} web. गेस्ट फोन में ऐप खोलकर Alerts Allow करें।`,
+            "alarm"
+          );
         }
       });
     } else {
@@ -691,9 +697,22 @@ export default function Home() {
       createdAt: new Date().toISOString(),
     };
     setComplaints([newComp, ...complaints]);
-    createComplaintInSupabase(activePropertyId, newComp).catch(() => {});
     SoundFx.ping();
-    triggerToast("🛠️ शिकायत भेज दी गई", "Owner को सूचना मिल गई है।", "info");
+    createComplaintInSupabase(activePropertyId, newComp)
+      .then((res) => {
+        if (res && !res.ok) {
+          triggerToast(
+            "⚠️ Database Permission Error",
+            res.error || "Complaint saved only on this phone — check Supabase SQL grants.",
+            "alarm"
+          );
+        } else {
+          triggerToast("🛠️ शिकायत भेज दी गई", "Owner को सूचना मिल गई है।", "info");
+        }
+      })
+      .catch(() => {
+        triggerToast("🛠️ शिकायत भेज दी गई", "Owner को सूचना मिल गई है।", "info");
+      });
     triggerServerPush(
       `🛠️ नई शिकायत: ${c.category}`,
       `${c.tenantName} (${c.room}): ${c.description.slice(0, 80)}`,

@@ -195,7 +195,24 @@ export async function fetchAllFromSupabase(activePropertyId = "default-property"
       }))
     : null;
 
-  return { properties, activeProp, users, motor, tenants, complaints, documents, notices, messMenu, emergencyContacts, leaveRequests };
+  const firstErr =
+    propsRes.error || usersRes.error || compRes.error || tenRes.error || null;
+  const dbError = firstErr ? `${firstErr.code || "ERR"}: ${firstErr.message}` : undefined;
+
+  return {
+    properties,
+    activeProp,
+    users,
+    motor,
+    tenants,
+    complaints,
+    documents,
+    notices,
+    messMenu,
+    emergencyContacts,
+    leaveRequests,
+    dbError,
+  };
 }
 
 export async function loginWithSupabase(identifier: string, password: string): Promise<AppUser | null> {
@@ -288,10 +305,13 @@ export async function updateMotorInSupabase(propertyId: string, motor: MotorStat
     .eq("id", propertyId);
 }
 
-export async function createComplaintInSupabase(propertyId: string, c: Complaint) {
+export async function createComplaintInSupabase(
+  propertyId: string,
+  c: Complaint
+): Promise<{ ok: boolean; error?: string }> {
   const sb = getSupabase();
-  if (!sb) return;
-  await sb.from("complaints").insert({
+  if (!sb) return { ok: false, error: "Supabase not configured" };
+  const { error } = await sb.from("complaints").insert({
     id: c.id,
     property_id: propertyId,
     tenant_name: c.tenantName,
@@ -304,6 +324,35 @@ export async function createComplaintInSupabase(propertyId: string, c: Complaint
     owner_note: c.ownerNote || "",
     created_at: c.createdAt,
   });
+  if (error) return { ok: false, error: `${error.code || "ERR"}: ${error.message}` };
+  return { ok: true };
+}
+
+export async function saveNativeTokenToSupabase(
+  token: string,
+  platform: string,
+  role: "owner" | "tenant",
+  label: string
+): Promise<boolean> {
+  const sb = getSupabase();
+  if (!sb || !token) return false;
+  try {
+    const endpoint = `native:${platform}:${token}`;
+    const { error } = await sb.from("push_subscriptions").upsert(
+      {
+        endpoint,
+        keys: { p256dh: token, auth: "native-fcm" },
+        native_token: token,
+        platform,
+        role,
+        label,
+      },
+      { onConflict: "endpoint" }
+    );
+    return !error;
+  } catch {
+    return false;
+  }
 }
 
 export async function updateComplaintInSupabase(

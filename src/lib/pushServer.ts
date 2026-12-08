@@ -95,6 +95,39 @@ export function getSubscriptions(): StoredSubscription[] {
   }
 }
 
+export async function getPushDiagnostics() {
+  const sb = getServerSupabase();
+  let dbOk = false;
+  let dbError: string | null = null;
+  if (sb) {
+    try {
+      const { error } = await sb.from("push_subscriptions").select("endpoint").limit(1);
+      if (error) {
+        dbError = `${error.code || "ERR"}: ${error.message}`;
+      } else {
+        dbOk = true;
+      }
+    } catch (e) {
+      dbError = (e as Error).message;
+    }
+  } else {
+    dbError = "Supabase env vars not set on server";
+  }
+  const subs = await getAllSubscriptionsCombined();
+  const nativeSubscribers = subs.filter(
+    (s) => s.endpoint.startsWith("native:") || Boolean(s.nativeToken)
+  ).length;
+  const webSubscribers = subs.length - nativeSubscribers;
+  return {
+    supabaseConfigured: Boolean(sb),
+    dbOk,
+    dbError,
+    subscriberCount: subs.length,
+    nativeSubscribers,
+    webSubscribers,
+  };
+}
+
 export async function getAllSubscriptionsCombined(): Promise<StoredSubscription[]> {
   const localSubs = getSubscriptions();
   const map = new Map<string, StoredSubscription>();
@@ -103,7 +136,8 @@ export async function getAllSubscriptionsCombined(): Promise<StoredSubscription[
   const sb = getServerSupabase();
   if (sb) {
     try {
-      const { data } = await sb.from("push_subscriptions").select("*");
+      const { data, error } = await sb.from("push_subscriptions").select("*");
+      if (error) console.error("[PushDB] select error:", error.message);
       if (data) {
         for (const row of data) {
           map.set(row.endpoint, {
@@ -140,7 +174,7 @@ export async function saveSubscription(
   const sb = getServerSupabase();
   if (sb) {
     try {
-      await sb.from("push_subscriptions").upsert(
+      const { error } = await sb.from("push_subscriptions").upsert(
         {
           endpoint: sub.endpoint,
           keys: sub.keys,
@@ -151,6 +185,7 @@ export async function saveSubscription(
         },
         { onConflict: "endpoint" }
       );
+      if (error) console.error("[PushDB] upsert error:", error.message);
     } catch {}
   }
 

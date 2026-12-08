@@ -1,3 +1,5 @@
+import { saveNativeTokenToSupabase } from "./dbSync";
+
 // Native Mobile Bridge for Capacitor (Android .apk & iOS)
 // Safely falls back to browser Web APIs when running on web.
 
@@ -89,22 +91,40 @@ export async function registerNativePush(
         return;
       }
 
-      // Send native FCM/APNs token to backend if API_BASE_URL is configured
-      try {
-        const res = await fetch(`${API_BASE_URL}/api/push/subscribe`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            nativeToken: token,
-            platform: win.Capacitor?.getPlatform?.() || "android",
-            role,
-            label: role === "owner" ? "Owner Mobile App" : "Resident Mobile App",
-          }),
-        });
-        const data = await res.json();
-        resolve({ token, subscriberCount: data.subscriberCount });
-      } catch {
-        resolve({ token });
+      // Save token directly to Supabase AND via Render push API (survives Render cold starts)
+      const platform = win.Capacitor?.getPlatform?.() || "android";
+      const label = role === "owner" ? "Owner Mobile App" : "Resident Mobile App";
+      const savedDirect = await saveNativeTokenToSupabase(token, platform, role, label);
+
+      let subscriberCount: number | undefined;
+      let savedServer = false;
+      for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+          const res = await fetch(`${API_BASE_URL}/api/push/subscribe`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              nativeToken: token,
+              platform,
+              role,
+              label,
+            }),
+          });
+          if (res.ok) {
+            const data = await res.json();
+            subscriberCount = data.subscriberCount;
+            savedServer = true;
+            break;
+          }
+        } catch {
+          await new Promise((r) => setTimeout(r, 2500));
+        }
+      }
+
+      if (savedServer || savedDirect) {
+        resolve({ token, subscriberCount });
+      } else {
+        reject(new Error("Could not register device token with server or Supabase."));
       }
     });
 
