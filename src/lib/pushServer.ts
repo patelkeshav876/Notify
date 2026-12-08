@@ -222,6 +222,7 @@ export async function sendPushBroadcast(payload: {
         android: {
           priority: "high",
           notification: {
+            channelId: "jalgriha-alerts",
             sound: "default",
           },
         },

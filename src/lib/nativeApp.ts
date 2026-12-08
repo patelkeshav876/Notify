@@ -9,6 +9,15 @@ interface CapacitorWindow extends Window {
       PushNotifications?: {
         requestPermissions: () => Promise<{ receive: string }>;
         register: () => Promise<void>;
+        createChannel?: (channel: {
+          id: string;
+          name: string;
+          description?: string;
+          importance?: number;
+          visibility?: number;
+          sound?: string;
+          vibration?: boolean;
+        }) => Promise<void>;
         addListener: (event: string, cb: (data: unknown) => void) => void;
       };
       Haptics?: {
@@ -56,6 +65,21 @@ export async function registerNativePush(
   if (permStatus.receive !== "granted") {
     throw new Error("Push notification permission denied on device.");
   }
+
+  // Ensure high-importance Android notification channel with sound & vibration
+  try {
+    if (Push.createChannel) {
+      await Push.createChannel({
+        id: "jalgriha-alerts",
+        name: "JalGriha Motor & Water Alerts",
+        description: "Loud alerts when water motor turns ON/OFF or tank is full",
+        importance: 5,
+        visibility: 1,
+        sound: "default",
+        vibration: true,
+      });
+    }
+  } catch {}
 
   return new Promise((resolve, reject) => {
     Push.addListener("registration", async (tokenData: unknown) => {

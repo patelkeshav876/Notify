@@ -13,7 +13,7 @@ import AuthModal from "@/components/auth/AuthModal";
 import { TracingBeam } from "@/components/ui/TracingBeam";
 import { SoundFx, formatDate } from "@/lib/utils";
 import { subscribePhoneToPush, triggerServerPush } from "@/lib/pushClient";
-import { triggerNativeHaptic } from "@/lib/nativeApp";
+import { API_BASE_URL, isNativeApp, triggerNativeHaptic } from "@/lib/nativeApp";
 import {
   fetchAllFromSupabase,
   loginWithSupabase,
@@ -439,14 +439,27 @@ export default function Home() {
     syncSupabase();
     const unsubscribe = subscribeToRealtimeChanges(syncSupabase);
 
-    fetch("/api/push/vapid")
+    fetch(`${API_BASE_URL}/api/push/vapid`)
       .then((r) => r.json())
       .then((d) => {
         if (typeof d.subscriberCount === "number") setSubscriberCount(d.subscriberCount);
       })
       .catch(() => {});
 
-    if (
+    if (isNativeApp()) {
+      subscribePhoneToPush("tenant", (title, body) => {
+        SoundFx.motorOn();
+        triggerNativeHaptic("HEAVY");
+        triggerToast(title, body, "water");
+      })
+        .then((res) => {
+          setPushEnabled(true);
+          if (typeof res.subscriberCount === "number") {
+            setSubscriberCount(res.subscriberCount);
+          }
+        })
+        .catch(() => {});
+    } else if (
       typeof window !== "undefined" &&
       "Notification" in window &&
       Notification.permission === "granted"
