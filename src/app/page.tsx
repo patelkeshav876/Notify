@@ -35,6 +35,7 @@ import {
   updateLeaveRequestInSupabase,
   subscribeToRealtimeChanges,
   syncGoogleAuthUser,
+  listenForNativeGoogleCallback,
   signOutSupabase,
   type AppUser,
   type HostelProperty,
@@ -285,8 +286,28 @@ export default function Home() {
     setTimeout(() => setToast(null), 5000);
   };
 
-  // Restore logged-in user (local + Google OAuth) & listen to Navbar Login/Logout events
+  const [cacheHydrated, setCacheHydrated] = useState(false);
+
+  // Restore local cache + logged-in user (local + Google OAuth) & listen to Navbar events
   useEffect(() => {
+    try {
+      const rawCache = localStorage.getItem("jg_app_cache_v1");
+      if (rawCache) {
+        const c = JSON.parse(rawCache);
+        if (Array.isArray(c.properties) && c.properties.length > 0) setProperties(c.properties);
+        if (Array.isArray(c.users) && c.users.length > 0) setUsers(c.users);
+        if (Array.isArray(c.tenants)) setTenants(c.tenants);
+        if (Array.isArray(c.complaints)) setComplaints(c.complaints);
+        if (Array.isArray(c.documents)) setDocuments(c.documents);
+        if (Array.isArray(c.notices)) setNotices(c.notices);
+        if (c.messMenu) setMessMenu(c.messMenu);
+        if (Array.isArray(c.emergencyContacts)) setEmergencyContacts(c.emergencyContacts);
+        if (Array.isArray(c.leaveRequests)) setLeaveRequests(c.leaveRequests);
+        if (c.activePropertyId) setActivePropertyId(c.activePropertyId);
+      }
+    } catch {}
+    setCacheHydrated(true);
+
     try {
       const saved = localStorage.getItem("jg_logged_user");
       if (saved) {
@@ -296,17 +317,23 @@ export default function Home() {
       }
     } catch {}
 
-    // Sync Google OAuth redirect login if user signed in via Google
+    const applyGoogleUser = (gUser: AppUser) => {
+      setCurrentUser(gUser);
+      if (gUser.propertyId) setActivePropertyId(gUser.propertyId);
+      localStorage.setItem("jg_logged_user", JSON.stringify(gUser));
+      window.dispatchEvent(new Event("jg-auth-sync"));
+      SoundFx.ping();
+      triggerToast(`नमस्ते ${gUser.name}!`, "Google से लॉगिन हो गया।", "info");
+    };
+
+    // Sync Google OAuth redirect login (Web + Native APK)
     syncGoogleAuthUser()
       .then((gUser) => {
-        if (gUser) {
-          setCurrentUser(gUser);
-          if (gUser.propertyId) setActivePropertyId(gUser.propertyId);
-          localStorage.setItem("jg_logged_user", JSON.stringify(gUser));
-          window.dispatchEvent(new Event("jg-auth-sync"));
-        }
+        if (gUser) applyGoogleUser(gUser);
       })
       .catch(() => {});
+
+    const removeNativeOAuth = listenForNativeGoogleCallback(applyGoogleUser);
 
     const onOpenAuth = () => setIsAuthModalOpen(true);
     const onLogout = () => {
@@ -314,16 +341,51 @@ export default function Home() {
       signOutSupabase();
       setCurrentUser(null);
       window.dispatchEvent(new Event("jg-auth-sync"));
-      triggerToast("Logout Ho Gaya", "Ab aap Resident view me hain.", "info");
+      triggerToast("लॉगआउट हो गया", "अब आप Resident व्यू में हैं।", "info");
     };
 
     window.addEventListener("jg-open-auth", onOpenAuth);
     window.addEventListener("jg-logout", onLogout);
     return () => {
+      removeNativeOAuth();
       window.removeEventListener("jg-open-auth", onOpenAuth);
       window.removeEventListener("jg-logout", onLogout);
     };
   }, []);
+
+  // Persist all changes to localStorage so restarting the app never erases data
+  useEffect(() => {
+    if (!cacheHydrated) return;
+    try {
+      localStorage.setItem(
+        "jg_app_cache_v1",
+        JSON.stringify({
+          properties,
+          users,
+          tenants,
+          complaints,
+          documents,
+          notices,
+          messMenu,
+          emergencyContacts,
+          leaveRequests,
+          activePropertyId,
+        })
+      );
+    } catch {}
+  }, [
+    cacheHydrated,
+    properties,
+    users,
+    tenants,
+    complaints,
+    documents,
+    notices,
+    messMenu,
+    emergencyContacts,
+    leaveRequests,
+    activePropertyId,
+  ]);
 
   // Load saved data from Supabase + subscribe to Realtime
   useEffect(() => {
@@ -370,18 +432,22 @@ export default function Home() {
 
   // Auth Handlers
   const handleLogin = async (identifier: string, password: string): Promise<boolean> => {
+    const clean = identifier.trim().toLowerCase();
+    const cleanPhone = identifier.trim();
+    const cleanPass = password.trim();
+
     // 1. Try Supabase first
-    const sbUser = await loginWithSupabase(identifier, password).catch(() => null);
+    const sbUser = await loginWithSupabase(identifier, cleanPass).catch(() => null);
     let matched = sbUser;
 
-    // 2. Local fallback
+    // 2. Local fallback (checks both current state users & DEFAULT_USERS)
     if (!matched) {
-      const clean = identifier.trim().toLowerCase();
+      const pool = [...users, ...DEFAULT_USERS];
       matched =
-        users.find(
+        pool.find(
           (u) =>
-            (u.email.toLowerCase() === clean || u.phone === identifier.trim()) &&
-            u.password === password
+            (u.email.toLowerCase() === clean || u.phone === cleanPhone) &&
+            u.password === cleanPass
         ) || null;
     }
 

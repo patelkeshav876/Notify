@@ -1,4 +1,5 @@
 import { getSupabase } from "./supabase";
+import { isNativeApp } from "./nativeApp";
 import type { PropertyDetails } from "@/components/modals/OwnerRegisterModal";
 import type { Complaint } from "@/components/sections/ComplaintsHubSection";
 import type { Tenant } from "@/components/sections/RentMeterSection";
@@ -200,24 +201,45 @@ export async function loginWithSupabase(identifier: string, password: string): P
   const sb = getSupabase();
   if (!sb) return null;
 
-  const clean = identifier.trim().toLowerCase();
-  const { data } = await sb
-    .from("app_users")
-    .select("*")
-    .or(`email.eq.${clean},phone.eq.${identifier.trim()}`)
-    .eq("password", password)
-    .maybeSingle();
+  const cleanEmail = identifier.trim().toLowerCase();
+  const cleanPhone = identifier.trim();
+  const cleanPass = password.trim();
 
-  if (!data) return null;
-  return {
-    id: data.id,
-    name: data.name,
-    email: data.email,
-    phone: data.phone || "",
-    role: data.role as UserRole,
-    propertyId: data.property_id,
-    room: data.room || "",
-  };
+  try {
+    // 1. Try matching by email
+    const emailRes = await sb
+      .from("app_users")
+      .select("*")
+      .eq("email", cleanEmail)
+      .eq("password", cleanPass)
+      .maybeSingle();
+
+    let data = emailRes.data;
+
+    // 2. Fallback: try matching by phone
+    if (!data && cleanPhone) {
+      const phoneRes = await sb
+        .from("app_users")
+        .select("*")
+        .eq("phone", cleanPhone)
+        .eq("password", cleanPass)
+        .maybeSingle();
+      data = phoneRes.data;
+    }
+
+    if (!data) return null;
+    return {
+      id: data.id,
+      name: data.name,
+      email: data.email,
+      phone: data.phone || "",
+      role: data.role as UserRole,
+      propertyId: data.property_id,
+      room: data.room || "",
+    };
+  } catch {
+    return null;
+  }
 }
 
 export async function createUserInSupabase(user: AppUser) {
@@ -456,17 +478,22 @@ export async function signInWithGoogle(): Promise<{ ok: boolean; error?: string 
   if (!sb) {
     return {
       ok: false,
-      error: "Google Login ke liye pehle .env.local me Supabase keys add karein.",
+      error: "Google Login के लिए पहले .env.local में Supabase keys जोड़ें।",
     };
   }
 
-  const redirectTo =
-    typeof window !== "undefined" ? window.location.origin : undefined;
+  const native = isNativeApp();
+  const redirectTo = native
+    ? "com.jalgriha.app://auth-callback"
+    : typeof window !== "undefined"
+    ? window.location.origin
+    : undefined;
 
-  const { error } = await sb.auth.signInWithOAuth({
+  const { data, error } = await sb.auth.signInWithOAuth({
     provider: "google",
     options: {
       redirectTo,
+      skipBrowserRedirect: native,
       queryParams: {
         prompt: "select_account",
       },
@@ -476,7 +503,67 @@ export async function signInWithGoogle(): Promise<{ ok: boolean; error?: string 
   if (error) {
     return { ok: false, error: error.message };
   }
+
+  if (native && data?.url && typeof window !== "undefined") {
+    window.open(data.url, "_system");
+  }
+
   return { ok: true };
+}
+
+export function listenForNativeGoogleCallback(onSuccess: (user: AppUser) => void) {
+  if (typeof window === "undefined") return () => {};
+  const win = window as unknown as {
+    Capacitor?: {
+      Plugins?: {
+        App?: {
+          addListener: (
+            event: string,
+            cb: (data: { url?: string }) => void
+          ) => Promise<{ remove: () => void }>;
+        };
+      };
+    };
+  };
+
+  const capApp = win.Capacitor?.Plugins?.App;
+  if (!capApp) return () => {};
+
+  let listenerHandle: { remove: () => void } | null = null;
+
+  capApp
+    .addListener("appUrlOpen", async ({ url }) => {
+      if (!url || !url.startsWith("com.jalgriha.app://auth-callback")) return;
+      const sb = getSupabase();
+      if (!sb) return;
+
+      try {
+        const parsed = new URL(url);
+        const code = parsed.searchParams.get("code");
+        if (code) {
+          await sb.auth.exchangeCodeForSession(code);
+        } else if (parsed.hash) {
+          const hashParams = new URLSearchParams(parsed.hash.replace(/^#/, ""));
+          const access_token = hashParams.get("access_token");
+          const refresh_token = hashParams.get("refresh_token");
+          if (access_token && refresh_token) {
+            await sb.auth.setSession({ access_token, refresh_token });
+          }
+        }
+        const gUser = await syncGoogleAuthUser();
+        if (gUser) onSuccess(gUser);
+      } catch (err) {
+        console.error("[Native OAuth] Callback error:", err);
+      }
+    })
+    .then((handle) => {
+      listenerHandle = handle;
+    })
+    .catch(() => {});
+
+  return () => {
+    listenerHandle?.remove?.();
+  };
 }
 
 const DEVELOPER_EMAIL = "patelkeshav876@gmail.com";
