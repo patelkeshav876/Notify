@@ -229,6 +229,33 @@ export async function sendPushBroadcast(payload: {
       });
       sent += fcmRes.successCount || 0;
       failed += fcmRes.failureCount || 0;
+
+      // Prune unregistered / invalid FCM tokens so stale installs don't accumulate
+      if (fcmRes.responses && Array.isArray(fcmRes.responses)) {
+        const deadTokens: string[] = [];
+        fcmRes.responses.forEach((resp: { success?: boolean; error?: { code?: string } }, idx: number) => {
+          const code = resp.error?.code;
+          if (
+            !resp.success &&
+            (code === "messaging/registration-token-not-registered" ||
+              code === "messaging/invalid-registration-token")
+          ) {
+            deadTokens.push(nativeTokens[idx]);
+          }
+        });
+        if (deadTokens.length > 0) {
+          const currentLocal = getSubscriptions().filter(
+            (s) => !s.nativeToken || !deadTokens.includes(s.nativeToken)
+          );
+          fs.writeFileSync(SUBS_FILE, JSON.stringify(currentLocal, null, 2), "utf-8");
+          const sbClean = getServerSupabase();
+          if (sbClean) {
+            for (const tok of deadTokens) {
+              await sbClean.from("push_subscriptions").delete().eq("native_token", tok);
+            }
+          }
+        }
+      }
     } catch (err) {
       console.error("[FCM] Multicast send error:", err);
       failed += nativeTokens.length;

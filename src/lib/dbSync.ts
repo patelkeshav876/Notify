@@ -583,13 +583,28 @@ export async function syncGoogleAuthUser(): Promise<AppUser | null> {
     .maybeSingle();
 
   if (existing) {
+    let resolvedPropId = isDevEmail ? null : existing.property_id;
+    if (!isDevEmail && existing.role === "user" && resolvedPropId === "default-property") {
+      try {
+        const { data: props } = await sb
+          .from("properties")
+          .select("id")
+          .order("created_at", { ascending: false })
+          .limit(10);
+        const customProp = props?.find((p) => p.id !== "default-property");
+        if (customProp) {
+          resolvedPropId = customProp.id;
+          await sb.from("app_users").update({ property_id: resolvedPropId }).eq("id", existing.id);
+        }
+      } catch {}
+    }
     return {
       id: existing.id,
       name: existing.name,
       email: existing.email,
       phone: existing.phone || "",
       role: isDevEmail ? "developer" : (existing.role as UserRole),
-      propertyId: isDevEmail ? null : existing.property_id,
+      propertyId: resolvedPropId,
       room: existing.room || "",
     };
   }
