@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import HeroMotorSection from "@/components/sections/HeroMotorSection";
 import ComplaintsHubSection, { Complaint } from "@/components/sections/ComplaintsHubSection";
 import RentMeterSection, { Tenant } from "@/components/sections/RentMeterSection";
@@ -116,6 +116,11 @@ export default function Home() {
     autoOffMinutes: 30,
     startedBy: "Owner",
   });
+  const lastMotorSyncRef = useRef<{
+    initialized: boolean;
+    isOn: boolean;
+    startedAt: string | null;
+  }>({ initialized: false, isOn: false, startedAt: null });
 
   // Complaints state
   const [complaints, setComplaints] = useState<Complaint[]>([
@@ -396,7 +401,30 @@ export default function Home() {
         if (data) {
           if (data.properties && data.properties.length > 0) setProperties(data.properties);
           if (data.users && data.users.length > 0) setUsers(data.users);
-          if (data.motor) setMotorState(data.motor);
+          if (data.motor) {
+            const prev = lastMotorSyncRef.current;
+            if (prev.initialized && data.motor.isOn !== prev.isOn) {
+              if (data.motor.isOn) {
+                SoundFx.motorOn();
+                triggerNativeHaptic("HEAVY");
+                triggerToast(
+                  "💧 पानी की मोटर चालू है!",
+                  `${data.motor.startedBy || "Owner"} ने मोटर चालू की है (${data.motor.autoOffMinutes} मिनट)।`,
+                  "water"
+                );
+              } else {
+                SoundFx.motorOff();
+                triggerNativeHaptic("LIGHT");
+                triggerToast("⛔ मोटर बंद हो गई", "पानी की मोटर बंद कर दी गई है।", "info");
+              }
+            }
+            lastMotorSyncRef.current = {
+              initialized: true,
+              isOn: data.motor.isOn,
+              startedAt: data.motor.startedAt,
+            };
+            setMotorState(data.motor);
+          }
           if (data.tenants && data.tenants.length > 0) setTenants(data.tenants);
           if (data.complaints) setComplaints(data.complaints);
           if (data.documents) setDocuments(data.documents);
@@ -588,6 +616,11 @@ export default function Home() {
       startedAt: willBeOn ? new Date().toISOString() : null,
       autoOffMinutes: autoOffMins,
       startedBy: currentUser?.name || "Owner",
+    };
+    lastMotorSyncRef.current = {
+      initialized: true,
+      isOn: nextMotor.isOn,
+      startedAt: nextMotor.startedAt,
     };
     setMotorState(nextMotor);
     updateMotorInSupabase(activePropertyId, nextMotor).catch(() => {});
