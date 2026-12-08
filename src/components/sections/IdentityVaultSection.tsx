@@ -91,13 +91,13 @@ export default function IdentityVaultSection({
     <section id="documents" className="py-16 px-3 sm:px-4 max-w-5xl mx-auto">
       <div className="flex flex-col sm:flex-row items-start sm:items-end justify-between gap-4 mb-8">
         <div>
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-blue-400/20 bg-blue-500/10 text-blue-300 text-[11px] font-mono font-semibold uppercase tracking-wider mb-2.5">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-[#7d947e]/40 bg-[#eef3ee] text-[#3f5841] text-[11px] font-mono font-bold uppercase tracking-wider mb-2.5">
             <ShieldCheck className="w-3.5 h-3.5" /> आधार और ID वेरिफिकेशन
           </div>
-          <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-white">
+          <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-[#1c1b18]">
             ज़रूरी ID पेपर्स।
           </h2>
-          <p className="text-xs sm:text-sm text-slate-400 mt-1">
+          <p className="text-xs sm:text-sm text-[#6e6a61] mt-1">
             Aadhaar नंबर चेक (Masked XXXX-XXXX-1234) और असली फ़ोटो/PDF अपलोड करें।
           </p>
         </div>
@@ -109,7 +109,7 @@ export default function IdentityVaultSection({
             if (currentUserName) setTenantName(currentUserName);
             setIsModalOpen(true);
           }}
-          className="px-5 py-2.5 rounded-full bg-white text-black hover:bg-slate-200 text-xs sm:text-sm font-extrabold flex items-center gap-2 shadow-[0_0_25px_rgba(255,255,255,0.2)] transition-all"
+          className="px-5 py-2.5 rounded-full bg-[#d95338] hover:bg-[#c4452b] text-white text-xs sm:text-sm font-extrabold flex items-center gap-2 shadow-[0_4px_14px_rgba(217,83,56,0.25)] transition-all"
         >
           <Upload className="w-4 h-4 stroke-[2.5]" /> ID अपलोड करें
         </motion.button>
@@ -121,26 +121,26 @@ export default function IdentityVaultSection({
           return (
             <AceternityCard
               key={doc.id}
-              glowColor={isVerified ? "rgba(52, 211, 153, 0.14)" : "rgba(96, 165, 250, 0.16)"}
+              glowColor={isVerified ? "rgba(125, 148, 126, 0.12)" : "rgba(245, 158, 11, 0.1)"}
             >
               <div>
                 <div className="flex items-start justify-between gap-2 mb-3.5">
                   <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-2xl bg-blue-500/10 border border-blue-400/25 flex items-center justify-center text-blue-300 flex-shrink-0">
+                    <div className="w-10 h-10 rounded-2xl bg-[#fef3c7] border border-[#f59e0b]/35 flex items-center justify-center text-[#d95338] flex-shrink-0">
                       <FileText className="w-5 h-5" />
                     </div>
                     <div>
-                      <h3 className="text-sm font-extrabold text-white leading-snug">
+                      <h3 className="text-sm font-extrabold text-[#1c1b18] leading-snug">
                         {doc.docType}
                       </h3>
-                      <p className="text-xs text-slate-400 mt-0.5">{doc.tenantName}</p>
+                      <p className="text-xs text-[#6e6a61] mt-0.5">{doc.tenantName}</p>
                     </div>
                   </div>
                   <span
                     className={`text-[10px] font-mono font-bold px-2.5 py-1 rounded-full border whitespace-nowrap ${
                       isVerified
-                        ? "bg-emerald-500/10 text-emerald-300 border-emerald-500/30"
-                        : "bg-amber-500/10 text-amber-300 border-amber-500/30"
+                        ? "bg-[#eef3ee] text-[#3f5841] border-[#7d947e]/45"
+                        : "bg-[#fef3c7] text-[#92400e] border-[#f59e0b]/40"
                     }`}
                   >
                     {isVerified ? "VERIFIED ✓" : "PENDING"}
@@ -148,14 +148,14 @@ export default function IdentityVaultSection({
                 </div>
 
                 {doc.aadhaarMasked && (
-                  <div className="mb-2.5 px-3 py-1.5 rounded-xl bg-cyan-500/10 border border-cyan-400/20 text-[11px] font-mono text-cyan-300 flex items-center justify-between">
+                  <div className="mb-2.5 px-3 py-1.5 rounded-xl bg-[#fef3c7]/65 border border-[#f59e0b]/30 text-[11px] font-mono text-[#1c1b18] flex items-center justify-between">
                     <span>ID: {doc.aadhaarMasked}</span>
-                    <span className="text-[10px] text-emerald-300">Valid Format ✓</span>
+                    <span className="text-[10px] font-bold text-[#3f5841]">Valid Format ✓</span>
                   </div>
                 )}
 
-                <div className="p-3 rounded-2xl bg-white/[0.03] border border-white/[0.06] text-[11px] font-mono text-slate-400 flex items-center justify-between">
-                  <span className="truncate max-w-[150px]">{doc.filename}</span>
+                <div className="p-3 rounded-2xl bg-[#f2efe9] border border-[rgba(28,27,24,0.08)] text-[11px] font-mono text-[#6e6a61] flex items-center justify-between">
+                  <span className="truncate max-w-[150px] text-[#1c1b18]">{doc.filename}</span>
                   <span suppressHydrationWarning>{formatDate(doc.uploadedAt)}</span>
                 </div>
               </div>
@@ -164,7 +164,7 @@ export default function IdentityVaultSection({
                 {doc.fileUrl && (
                   <button
                     onClick={() => setPreviewDoc(doc)}
-                    className="flex-1 py-2 rounded-full border border-white/[0.1] hover:border-white/25 bg-white/[0.04] text-slate-200 text-xs font-bold flex items-center justify-center gap-1.5"
+                    className="flex-1 py-2 rounded-full border border-[rgba(28,27,24,0.12)] hover:border-[rgba(28,27,24,0.25)] bg-[#f2efe9] text-[#1c1b18] text-xs font-bold flex items-center justify-center gap-1.5"
                   >
                     <Eye className="w-3.5 h-3.5" /> देखें
                   </button>
@@ -174,7 +174,7 @@ export default function IdentityVaultSection({
                   <motion.button
                     whileTap={{ scale: 0.95 }}
                     onClick={() => onVerify(doc.id)}
-                    className="flex-1 py-2 rounded-full bg-emerald-500 hover:bg-emerald-400 text-black text-xs font-extrabold transition-all shadow-[0_0_20px_rgba(16,185,129,0.25)]"
+                    className="flex-1 py-2 rounded-full bg-[#7d947e] hover:bg-[#677d68] text-white text-xs font-extrabold transition-all shadow-sm"
                   >
                     वेरिफाई करें ✓
                   </motion.button>
@@ -187,18 +187,18 @@ export default function IdentityVaultSection({
 
       {/* Upload Modal */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#1c1b18]/35 backdrop-blur-sm">
           <motion.div
             initial={{ opacity: 0, scale: 0.94 }}
             animate={{ opacity: 1, scale: 1 }}
-            className="w-full max-w-sm bg-[#0d0e14] border border-white/[0.1] rounded-3xl p-6 shadow-2xl"
+            className="w-full max-w-sm bg-[#ffffff] border border-[rgba(28,27,24,0.1)] rounded-3xl p-6 shadow-[0_16px_48px_rgba(28,27,24,0.14)]"
           >
-            <h3 className="text-base font-extrabold text-white mb-4">
+            <h3 className="text-base font-extrabold text-[#1c1b18] mb-4">
               ID पेपर अपलोड करें
             </h3>
             <form onSubmit={handleUploadSubmit} className="space-y-4">
               <div>
-                <label className="text-[11px] font-mono text-slate-400 block mb-1.5">
+                <label className="text-[11px] font-mono font-semibold text-[#6e6a61] block mb-1.5">
                   नाम
                 </label>
                 <input
@@ -207,18 +207,18 @@ export default function IdentityVaultSection({
                   onChange={(e) => setTenantName(e.target.value)}
                   placeholder="e.g. प्रिया पटेल"
                   required
-                  className="w-full px-3.5 py-2.5 rounded-2xl bg-white/[0.04] border border-white/[0.08] text-xs text-white focus:outline-none focus:border-cyan-400"
+                  className="w-full px-3.5 py-2.5 editorial-input text-xs"
                 />
               </div>
 
               <div>
-                <label className="text-[11px] font-mono text-slate-400 block mb-1.5">
+                <label className="text-[11px] font-mono font-semibold text-[#6e6a61] block mb-1.5">
                   डॉक्यूमेंट का प्रकार
                 </label>
                 <select
                   value={docType}
                   onChange={(e) => setDocType(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-2xl bg-[#14151f] border border-white/[0.08] text-xs text-white focus:outline-none focus:border-cyan-400"
+                  className="w-full px-3.5 py-2.5 editorial-input text-xs"
                 >
                   <option value="Aadhaar Card">Aadhaar Card</option>
                   <option value="Passport / Voter ID">Passport / Voter ID</option>
@@ -234,7 +234,7 @@ export default function IdentityVaultSection({
 
               {docType === "Aadhaar Card" && (
                 <div>
-                  <label className="text-[11px] font-mono text-slate-400 block mb-1.5">
+                  <label className="text-[11px] font-mono font-semibold text-[#6e6a61] block mb-1.5">
                     12-अंक का AADHAAR नंबर (सिर्फ़ लास्ट 4 अंक दिखेंगे)
                   </label>
                   <input
@@ -243,23 +243,23 @@ export default function IdentityVaultSection({
                     value={aadhaarInput}
                     onChange={(e) => setAadhaarInput(e.target.value)}
                     placeholder="1234 5678 9012"
-                    className="w-full px-3.5 py-2.5 rounded-2xl bg-white/[0.04] border border-white/[0.08] text-xs font-mono text-white focus:outline-none focus:border-cyan-400"
+                    className="w-full px-3.5 py-2.5 editorial-input text-xs font-mono"
                   />
                   {isAadhaarValid === true && (
-                    <p className="text-[11px] text-emerald-400 mt-1 flex items-center gap-1">
+                    <p className="text-[11px] font-semibold text-[#3f5841] mt-1 flex items-center gap-1">
                       <CheckCircle2 className="w-3 h-3" /> सही Aadhaar नंबर (Masked: {maskAadhaar(aadhaarDigits)})
                     </p>
                   )}
                   {isAadhaarValid === false && (
-                    <p className="text-[11px] text-rose-400 mt-1 flex items-center gap-1">
+                    <p className="text-[11px] font-semibold text-[#b83b22] mt-1 flex items-center gap-1">
                       <AlertCircle className="w-3 h-3" /> गलत Aadhaar नंबर — कृपया चेक करें
                     </p>
                   )}
                 </div>
               )}
 
-              <label className="block border border-dashed border-white/[0.16] hover:border-cyan-400/50 rounded-2xl p-4 text-center text-xs text-slate-300 bg-white/[0.02] cursor-pointer transition-colors">
-                <Upload className="w-5 h-5 mx-auto text-cyan-400 mb-1.5" />
+              <label className="block border border-dashed border-[rgba(28,27,24,0.2)] hover:border-[#d95338] rounded-xl p-4 text-center text-xs text-[#6e6a61] bg-[#f2efe9] cursor-pointer transition-colors">
+                <Upload className="w-5 h-5 mx-auto text-[#d95338] mb-1.5" />
                 <span>
                   {selectedFile ? `Selected: ${selectedFile.name}` : "फ़ोटो या PDF चुनें"}
                 </span>
@@ -275,14 +275,14 @@ export default function IdentityVaultSection({
                 <button
                   type="button"
                   onClick={() => setIsModalOpen(false)}
-                  className="flex-1 py-2.5 rounded-full border border-white/[0.1] text-xs font-semibold text-slate-400 hover:text-white"
+                  className="flex-1 py-2.5 rounded-full border border-[rgba(28,27,24,0.12)] bg-[#f2efe9] text-xs font-semibold text-[#6e6a61] hover:text-[#1c1b18]"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={uploading}
-                  className="flex-1 py-2.5 rounded-full bg-white text-black hover:bg-slate-200 text-xs font-extrabold"
+                  className="flex-1 py-2.5 rounded-full bg-[#d95338] hover:bg-[#c4452b] text-white text-xs font-extrabold shadow-[0_4px_14px_rgba(217,83,56,0.25)]"
                 >
                   {uploading ? "अपलोड हो रहा है..." : "अपलोड करें"}
                 </button>
@@ -294,30 +294,30 @@ export default function IdentityVaultSection({
 
       {/* Document Preview Modal */}
       {previewDoc && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#1c1b18]/40 backdrop-blur-sm">
           <motion.div
             initial={{ opacity: 0, scale: 0.94 }}
             animate={{ opacity: 1, scale: 1 }}
-            className="w-full max-w-lg bg-[#0d0e14] border border-white/[0.1] rounded-3xl p-5 shadow-2xl"
+            className="w-full max-w-lg bg-[#ffffff] border border-[rgba(28,27,24,0.1)] rounded-3xl p-5 shadow-[0_16px_48px_rgba(28,27,24,0.14)]"
           >
             <div className="flex items-center justify-between mb-3">
               <div>
-                <h3 className="text-sm font-extrabold text-white">
+                <h3 className="text-sm font-extrabold text-[#1c1b18]">
                   {previewDoc.docType} — {previewDoc.tenantName}
                 </h3>
-                <p className="text-[11px] font-mono text-slate-400">
+                <p className="text-[11px] font-mono text-[#6e6a61]">
                   {previewDoc.filename}
                 </p>
               </div>
               <button
                 onClick={() => setPreviewDoc(null)}
-                className="w-8 h-8 rounded-full bg-white/[0.06] text-slate-400 hover:text-white flex items-center justify-center"
+                className="w-8 h-8 rounded-full bg-[#f2efe9] text-[#6e6a61] hover:text-[#1c1b18] flex items-center justify-center"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="rounded-2xl overflow-hidden border border-white/[0.08] bg-black/50 max-h-[65vh] flex items-center justify-center">
+            <div className="rounded-2xl overflow-hidden border border-[rgba(28,27,24,0.1)] bg-[#f2efe9] max-h-[65vh] flex items-center justify-center">
               {previewDoc.fileUrl?.includes("application/pdf") ||
               previewDoc.filename.toLowerCase().endsWith(".pdf") ? (
                 <iframe

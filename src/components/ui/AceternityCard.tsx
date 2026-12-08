@@ -12,7 +12,7 @@ interface CardProps {
 export function AceternityCard({
   children,
   className,
-  glowColor = "rgba(0, 240, 255, 0.16)",
+  glowColor = "rgba(245, 158, 11, 0.08)",
 }: CardProps) {
   const cardRef = useRef<HTMLDivElement>(null);
   const [mousePos, setMousePos] = useState({ x: 0, y: 0 });
@@ -34,14 +34,11 @@ export function AceternityCard({
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
       className={cn(
-        "group relative rounded-3xl border border-white/[0.08] bg-[#0d0e14]/80 p-5 sm:p-6 backdrop-blur-2xl transition-all duration-300 hover:border-white/[0.16] hover:-translate-y-0.5 shadow-[0_8px_30px_rgba(0,0,0,0.4)]",
+        "group relative rounded-3xl border border-[rgba(28,27,24,0.1)] bg-[#ffffff] p-5 sm:p-6 transition-all duration-300 hover:border-[rgba(28,27,24,0.18)] hover:-translate-y-0.5 shadow-[0_4px_16px_rgba(28,27,24,0.05)]",
         className
       )}
     >
-      {/* Top inner hairline sheen */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/20 to-transparent opacity-60" />
-
-      {/* Dynamic Cursor Spotlight */}
+      {/* Dynamic Warm Daylight Spotlight */}
       <div
         className="pointer-events-none absolute -inset-px rounded-3xl opacity-0 transition-opacity duration-300"
         style={{

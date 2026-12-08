@@ -915,12 +915,12 @@ export default function Home() {
             initial={{ opacity: 0, y: -60, x: "-50%" }}
             animate={{ opacity: 1, y: 0, x: "-50%" }}
             exit={{ opacity: 0, y: -60, x: "-50%" }}
-            className={`fixed top-20 left-1/2 z-50 px-5 py-3.5 rounded-full shadow-[0_12px_40px_rgba(0,0,0,0.7)] backdrop-blur-2xl border flex items-center gap-3 text-white max-w-md w-[92%] ${
+            className={`fixed top-20 left-1/2 z-50 px-5 py-3.5 rounded-full shadow-[0_8px_28px_rgba(28,27,24,0.12)] backdrop-blur-xl border flex items-center gap-3 max-w-md w-[92%] ${
               toast.type === "alarm"
-                ? "bg-rose-600/90 border-rose-400/60"
+                ? "bg-[#d95338] text-white border-[#d95338]"
                 : toast.type === "water"
-                ? "bg-cyan-500/90 text-black border-cyan-300/60"
-                : "bg-[#11121a]/95 border-white/15"
+                ? "bg-[#fef3c7] text-[#1c1b18] border-[#f59e0b]/45"
+                : "bg-[#ffffff] text-[#1c1b18] border-[rgba(28,27,24,0.12)]"
             }`}
           >
             <span className="text-xl">
@@ -1029,7 +1029,7 @@ export default function Home() {
       />
 
       {/* Footer */}
-      <footer className="py-10 border-t border-white/[0.06] text-center text-xs font-mono text-slate-500">
+      <footer className="py-10 border-t border-[rgba(28,27,24,0.1)] text-center text-xs font-mono text-[#6e6a61]">
         <p>JalGriha • Ghar aur Hostel Management App</p>
       </footer>
     </main>

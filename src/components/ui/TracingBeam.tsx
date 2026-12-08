@@ -46,11 +46,11 @@ export const TracingBeam = ({
       <div className="absolute -left-4 md:-left-12 top-3 hidden sm:block">
         <motion.div
           transition={{ duration: 0.2, delay: 0.5 }}
-          className="ml-[27px] h-4 w-4 rounded-full border border-cyan-400 bg-background shadow-sm flex items-center justify-center"
+          className="ml-[27px] h-4 w-4 rounded-full border border-[#d95338] bg-[#ffffff] shadow-sm flex items-center justify-center"
         >
           <motion.div
             transition={{ duration: 0.2, delay: 0.5 }}
-            className="h-2 w-2 rounded-full border border-cyan-300 bg-cyan-400"
+            className="h-2 w-2 rounded-full border border-[#d95338] bg-[#d95338]"
           />
         </motion.div>
         <svg
@@ -63,8 +63,8 @@ export const TracingBeam = ({
           <motion.path
             d={`M 1 0V -36 l 18 24 V ${svgHeight * 0.8} l -18 24V ${svgHeight}`}
             fill="none"
-            stroke="#1e293b"
-            strokeOpacity="0.4"
+            stroke="rgba(28, 27, 24, 0.12)"
+            strokeOpacity="0.6"
             transition={{ duration: 10 }}
           />
           <motion.path
@@ -84,10 +84,10 @@ export const TracingBeam = ({
               y1={y1}
               y2={y2}
             >
-              <stop stopColor="#38bdf8" stopOpacity="0" />
-              <stop stopColor="#38bdf8" />
-              <stop offset="0.325" stopColor="#0284c7" />
-              <stop offset="1" stopColor="#10b981" stopOpacity="0" />
+              <stop stopColor="#f59e0b" stopOpacity="0" />
+              <stop stopColor="#f59e0b" />
+              <stop offset="0.35" stopColor="#d95338" />
+              <stop offset="1" stopColor="#7d947e" stopOpacity="0" />
             </motion.linearGradient>
           </defs>
         </svg>

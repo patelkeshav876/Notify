@@ -30,7 +30,7 @@ export function SlideTabs({ tabs, className = "" }: SlideTabsProps) {
           opacity: 0,
         }));
       }}
-      className={`relative mx-auto flex w-fit items-center rounded-full border border-white/[0.08] bg-white/[0.03] p-1 backdrop-blur-xl ${className}`}
+      className={`relative mx-auto flex w-fit items-center rounded-full border border-[rgba(28,27,24,0.1)] bg-[#f2efe9] p-1 ${className}`}
     >
       {tabs.map((tab) => (
         <TabItem
@@ -54,7 +54,7 @@ export function SlideTabs({ tabs, className = "" }: SlideTabsProps) {
           stiffness: 420,
           damping: 30,
         }}
-        className="absolute z-0 h-[calc(100%-8px)] top-1 rounded-full bg-white text-black shadow-[0_0_20px_rgba(255,255,255,0.35)] pointer-events-none"
+        className="absolute z-0 h-[calc(100%-8px)] top-1 rounded-full bg-[#ffffff] border border-[rgba(28,27,24,0.08)] shadow-[0_2px_8px_rgba(28,27,24,0.06)] pointer-events-none"
       />
     </ul>
   );
@@ -85,8 +85,10 @@ function TabItem({ label, href, onClick, active, setPosition }: TabItemProps) {
 
   const spanContent = (
     <span
-      className={`relative z-10 block px-3.5 py-1.5 text-xs font-semibold tracking-tight transition-colors mix-blend-difference ${
-        active ? "text-white" : "text-slate-200"
+      className={`relative z-10 block px-3.5 py-1.5 text-xs font-bold tracking-tight rounded-full transition-colors ${
+        active
+          ? "bg-[#fef3c7] text-[#1c1b18] border border-[#f59e0b]/40 shadow-sm"
+          : "text-[#6e6a61] hover:text-[#1c1b18]"
       }`}
     >
       {label}

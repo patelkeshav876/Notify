@@ -36,15 +36,15 @@ export default function WaterSphereCanvas({ isMotorOn }: WaterCanvasProps) {
     const geometry = new THREE.IcosahedronGeometry(1.6, 32);
     const originalPositions = geometry.attributes.position.clone();
 
-    // Material with custom water wireframe / physical look
+    // Material with custom crisp water wireframe / physical look for daylight theme
     const material = new THREE.MeshStandardMaterial({
       color: 0x0284c7,
       emissive: 0x0369a1,
-      roughness: 0.15,
-      metalness: 0.85,
+      roughness: 0.2,
+      metalness: 0.6,
       wireframe: true,
       transparent: true,
-      opacity: 0.8,
+      opacity: 0.85,
     });
 
     const sphere = new THREE.Mesh(geometry, material);
@@ -63,23 +63,23 @@ export default function WaterSphereCanvas({ isMotorOn }: WaterCanvasProps) {
 
     particleGeo.setAttribute("position", new THREE.BufferAttribute(particlePos, 3));
     const particleMat = new THREE.PointsMaterial({
-      color: 0x38bdf8,
-      size: 0.045,
+      color: 0xd95338,
+      size: 0.055,
       transparent: true,
-      opacity: 0.7,
+      opacity: 0.75,
     });
     const particles = new THREE.Points(particleGeo, particleMat);
     scene.add(particles);
 
     // Lights
-    const ambientLight = new THREE.AmbientLight(0xffffff, 1.2);
+    const ambientLight = new THREE.AmbientLight(0xffffff, 1.4);
     scene.add(ambientLight);
 
-    const pointLight = new THREE.PointLight(0x38bdf8, 2.5, 50);
+    const pointLight = new THREE.PointLight(0x0ea5e9, 2.5, 50);
     pointLight.position.set(3, 4, 3);
     scene.add(pointLight);
 
-    const backLight = new THREE.PointLight(0x0ea5e9, 2, 50);
+    const backLight = new THREE.PointLight(0xf59e0b, 1.8, 50);
     backLight.position.set(-3, -3, -2);
     scene.add(backLight);
 
@@ -106,13 +106,15 @@ export default function WaterSphereCanvas({ isMotorOn }: WaterCanvasProps) {
 
       // Color Shift based on state
       if (active) {
-        material.color.setHex(0x38bdf8);
-        material.emissive.setHex(0x0284c7);
-        material.opacity = 0.95;
-      } else {
         material.color.setHex(0x0284c7);
-        material.emissive.setHex(0x0f172a);
+        material.emissive.setHex(0x0ea5e9);
+        material.opacity = 0.92;
+        particleMat.color.setHex(0x0284c7);
+      } else {
+        material.color.setHex(0x7d947e);
+        material.emissive.setHex(0x486149);
         material.opacity = 0.65;
+        particleMat.color.setHex(0xd95338);
       }
 
       // Deform sphere vertices for dynamic liquid ripple

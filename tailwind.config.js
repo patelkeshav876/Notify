@@ -5,27 +5,48 @@ module.exports = {
     "./src/components/**/*.{js,ts,jsx,tsx,mdx}",
     "./src/app/**/*.{js,ts,jsx,tsx,mdx}",
   ],
-  darkMode: "class",
   theme: {
     extend: {
       fontFamily: {
-        sans: ["var(--font-jakarta)", "system-ui", "sans-serif"],
+        sans: [
+          "var(--font-nunito)",
+          "'Nunito'",
+          "ui-rounded",
+          "'SF Pro Rounded'",
+          "system-ui",
+          "sans-serif",
+        ],
         mono: ["var(--font-mono)", "monospace"],
       },
       colors: {
-        background: "#050508",
-        surface: "#0b0c12",
-        "surface-card": "#11121a",
-        "surface-border": "rgba(255, 255, 255, 0.08)",
-        acid: "#ccff00",
-        cyan: {
-          glow: "#00f0ff",
-          DEFAULT: "#06b6d4",
-          dark: "#0891b2",
+        background: "#f7f4ef",
+        surface: "#ffffff",
+        "surface-subtle": "#f2efe9",
+        "surface-card": "#ffffff",
+        "surface-border": "rgba(28, 27, 24, 0.1)",
+        ink: {
+          DEFAULT: "#1c1b18",
+          muted: "#6e6a61",
         },
-        emerald: {
-          glow: "#34d399",
+        terracotta: {
+          DEFAULT: "#d95338",
+          hover: "#c4452b",
         },
+        sage: {
+          DEFAULT: "#7d947e",
+          dark: "#486149",
+          soft: "#eef3ee",
+        },
+        warmgold: {
+          DEFAULT: "#f59e0b",
+          soft: "#fef3c7",
+          bright: "#fde047",
+        },
+      },
+      boxShadow: {
+        "editorial-card": "0 4px 16px rgba(28, 27, 24, 0.05)",
+        "editorial-nav": "0 6px 20px rgba(28, 27, 24, 0.05)",
+        "terracotta-glow": "0 4px 14px rgba(217, 83, 56, 0.25)",
       },
       animation: {
         shimmer: "shimmer 2.5s linear infinite",

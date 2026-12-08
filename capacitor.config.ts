@@ -10,8 +10,8 @@ const config = {
       presentationOptions: ["badge", "sound", "alert"],
     },
     StatusBar: {
-      style: "DARK",
-      backgroundColor: "#050508",
+      style: "LIGHT",
+      backgroundColor: "#f7f4ef",
     },
   },
 };

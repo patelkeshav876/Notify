@@ -48,29 +48,29 @@ export default function OwnerRegisterModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#1c1b18]/35 backdrop-blur-sm">
       <motion.div
         initial={{ opacity: 0, scale: 0.94, y: 10 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
-        className="w-full max-w-lg bg-[#0d0e14] border border-white/[0.1] rounded-3xl p-6 shadow-2xl max-h-[90vh] overflow-y-auto"
+        className="w-full max-w-lg bg-[#ffffff] border border-[rgba(28,27,24,0.1)] rounded-3xl p-6 shadow-[0_16px_48px_rgba(28,27,24,0.14)] max-h-[90vh] overflow-y-auto"
       >
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-2xl bg-acid/15 border border-acid/30 flex items-center justify-center text-acid">
+            <div className="w-9 h-9 rounded-2xl bg-[#fef3c7] border border-[#f59e0b]/35 flex items-center justify-center text-[#d95338]">
               <Building2 className="w-4 h-4" />
             </div>
             <div>
-              <h3 className="text-base font-extrabold text-white">
+              <h3 className="text-base font-extrabold text-[#1c1b18]">
                 Owner Property Setup
               </h3>
-              <p className="text-[11px] text-slate-400">
+              <p className="text-[11px] text-[#6e6a61]">
                 Only essential details visible to your tenants
               </p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="w-8 h-8 rounded-full bg-white/[0.06] text-slate-400 hover:text-white flex items-center justify-center"
+            className="w-8 h-8 rounded-full bg-[#f2efe9] text-[#6e6a61] hover:text-[#1c1b18] flex items-center justify-center"
           >
             <X className="w-4 h-4" />
           </button>
@@ -79,7 +79,7 @@ export default function OwnerRegisterModal({
         <form onSubmit={handleSubmit} className="space-y-4">
           {/* Property Name */}
           <div>
-            <label className="text-[11px] font-mono text-slate-400 block mb-1.5">
+            <label className="text-[11px] font-mono font-semibold text-[#6e6a61] block mb-1.5">
               PROPERTY / HOSTEL NAME
             </label>
             <input
@@ -88,13 +88,13 @@ export default function OwnerRegisterModal({
               value={form.propertyName}
               onChange={(e) => setForm({ ...form, propertyName: e.target.value })}
               placeholder="e.g. Shanti Niwas & Hostel"
-              className="w-full px-3.5 py-2.5 rounded-2xl bg-white/[0.04] border border-white/[0.08] text-sm text-white focus:outline-none focus:border-cyan-400"
+              className="w-full px-3.5 py-2.5 editorial-input text-sm"
             />
           </div>
 
           {/* House Type Pills */}
           <div>
-            <label className="text-[11px] font-mono text-slate-400 block mb-1.5">
+            <label className="text-[11px] font-mono font-semibold text-[#6e6a61] block mb-1.5">
               HOUSE / PROPERTY TYPE
             </label>
             <div className="grid grid-cols-2 gap-2">
@@ -103,10 +103,10 @@ export default function OwnerRegisterModal({
                   key={ht}
                   type="button"
                   onClick={() => setForm({ ...form, houseType: ht })}
-                  className={`px-3 py-2.5 rounded-2xl text-xs font-bold border text-left transition-all ${
+                  className={`px-3 py-2.5 rounded-xl text-xs font-bold border text-left transition-all ${
                     form.houseType === ht
-                      ? "bg-white text-black border-white shadow-[0_0_16px_rgba(255,255,255,0.2)]"
-                      : "bg-white/[0.03] border-white/[0.08] text-slate-300 hover:border-white/20"
+                      ? "bg-[#d95338] text-white border-[#d95338] shadow-[0_4px_14px_rgba(217,83,56,0.25)]"
+                      : "bg-[#f2efe9] border-[rgba(28,27,24,0.1)] text-[#1c1b18] hover:border-[rgba(28,27,24,0.22)]"
                   }`}
                 >
                   {ht}
@@ -118,20 +118,20 @@ export default function OwnerRegisterModal({
           {/* Water Source & Timing */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="text-[11px] font-mono text-slate-400 flex items-center gap-1 mb-1.5">
-                <Droplet className="w-3 h-3 text-cyan-400" /> WATER SOURCE
+              <label className="text-[11px] font-mono font-semibold text-[#6e6a61] flex items-center gap-1 mb-1.5">
+                <Droplet className="w-3 h-3 text-[#d95338]" /> WATER SOURCE
               </label>
               <input
                 type="text"
                 value={form.waterSource}
                 onChange={(e) => setForm({ ...form, waterSource: e.target.value })}
                 placeholder="e.g. Shared Borewell + Tank"
-                className="w-full px-3.5 py-2.5 rounded-2xl bg-white/[0.04] border border-white/[0.08] text-xs text-white focus:outline-none focus:border-cyan-400"
+                className="w-full px-3.5 py-2.5 editorial-input text-xs"
               />
             </div>
 
             <div>
-              <label className="text-[11px] font-mono text-slate-400 block mb-1.5">
+              <label className="text-[11px] font-mono font-semibold text-[#6e6a61] block mb-1.5">
                 USUAL WATER TIMING
               </label>
               <input
@@ -139,14 +139,14 @@ export default function OwnerRegisterModal({
                 value={form.waterTiming}
                 onChange={(e) => setForm({ ...form, waterTiming: e.target.value })}
                 placeholder="e.g. 7:00 AM & 6:30 PM"
-                className="w-full px-3.5 py-2.5 rounded-2xl bg-white/[0.04] border border-white/[0.08] text-xs text-white focus:outline-none focus:border-cyan-400"
+                className="w-full px-3.5 py-2.5 editorial-input text-xs"
               />
             </div>
           </div>
 
           {/* UPI ID for Rent */}
           <div>
-            <label className="text-[11px] font-mono text-slate-400 block mb-1.5">
+            <label className="text-[11px] font-mono font-semibold text-[#6e6a61] block mb-1.5">
               RENT PAYMENT UPI / NOTE
             </label>
             <input
@@ -156,13 +156,13 @@ export default function OwnerRegisterModal({
                 setForm({ ...form, upiOrPaymentNote: e.target.value })
               }
               placeholder="e.g. owner@okaxis"
-              className="w-full px-3.5 py-2.5 rounded-2xl bg-white/[0.04] border border-white/[0.08] text-xs text-white focus:outline-none focus:border-cyan-400"
+              className="w-full px-3.5 py-2.5 editorial-input text-xs"
             />
           </div>
 
           {/* Key House Rules for Tenants */}
           <div>
-            <label className="text-[11px] font-mono text-slate-400 block mb-1.5">
+            <label className="text-[11px] font-mono font-semibold text-[#6e6a61] block mb-1.5">
               KEY RULES FOR RESIDENTS
             </label>
             <textarea
@@ -170,7 +170,7 @@ export default function OwnerRegisterModal({
               value={form.houseRules}
               onChange={(e) => setForm({ ...form, houseRules: e.target.value })}
               placeholder="e.g. Main gate closes at 10:30 PM • Keep common areas clean"
-              className="w-full px-3.5 py-2.5 rounded-2xl bg-white/[0.04] border border-white/[0.08] text-xs text-white focus:outline-none focus:border-cyan-400"
+              className="w-full px-3.5 py-2.5 editorial-input text-xs"
             />
           </div>
 
@@ -178,13 +178,13 @@ export default function OwnerRegisterModal({
             <button
               type="button"
               onClick={onClose}
-              className="flex-1 py-2.5 rounded-full border border-white/[0.1] text-xs font-semibold text-slate-400 hover:text-white"
+              className="flex-1 py-2.5 rounded-full border border-[rgba(28,27,24,0.12)] bg-[#f2efe9] text-xs font-semibold text-[#6e6a61] hover:text-[#1c1b18]"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="flex-1 py-2.5 rounded-full bg-acid text-black hover:brightness-110 text-xs font-extrabold flex items-center justify-center gap-1.5"
+              className="flex-1 py-2.5 rounded-full bg-[#d95338] hover:bg-[#c4452b] text-white text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-[0_4px_14px_rgba(217,83,56,0.25)]"
             >
               <Sparkles className="w-3.5 h-3.5" /> Save Property Info
             </button>

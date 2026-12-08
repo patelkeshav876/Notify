@@ -1,13 +1,13 @@
 import type { Metadata, Viewport } from "next";
-import { Plus_Jakarta_Sans, JetBrains_Mono } from "next/font/google";
+import { Nunito, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import SmoothScroll from "@/components/providers/SmoothScroll";
 import Navbar from "@/components/navigation/Navbar";
 
-const jakarta = Plus_Jakarta_Sans({
+const nunito = Nunito({
   subsets: ["latin"],
-  variable: "--font-jakarta",
-  weight: ["400", "500", "600", "700", "800"],
+  variable: "--font-nunito",
+  weight: ["400", "500", "600", "700", "800", "900"],
 });
 
 const jetbrainsMono = JetBrains_Mono({
@@ -22,7 +22,7 @@ export const metadata: Metadata = {
   manifest: "/manifest.json",
   appleWebApp: {
     capable: true,
-    statusBarStyle: "black-translucent",
+    statusBarStyle: "default",
     title: "JalGriha",
   },
 };
@@ -32,7 +32,7 @@ export const viewport: Viewport = {
   initialScale: 1,
   maximumScale: 1,
   userScalable: false,
-  themeColor: "#050508",
+  themeColor: "#f7f4ef",
 };
 
 export default function RootLayout({
@@ -43,11 +43,11 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`dark ${jakarta.variable} ${jetbrainsMono.variable}`}
+      className={`${nunito.variable} ${jetbrainsMono.variable}`}
       suppressHydrationWarning
     >
       <body
-        className="font-sans bg-obsidian-mesh text-slate-100 antialiased selection:bg-cyan-400 selection:text-black min-h-screen pb-24 md:pb-12"
+        className="font-sans bg-editorial-cream text-[#1c1b18] antialiased selection:bg-[#fef3c7] selection:text-[#1c1b18] min-h-screen pb-24 md:pb-12"
         suppressHydrationWarning
       >
         <SmoothScroll>
