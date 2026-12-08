@@ -19,7 +19,7 @@ import {
   Trash2,
 } from "lucide-react";
 import confetti from "canvas-confetti";
-import type { UserRole } from "@/lib/dbSync";
+import type { AppUser, UserRole } from "@/lib/dbSync";
 
 export interface Tenant {
   id: string;
@@ -42,6 +42,8 @@ export interface Tenant {
 
 interface RentProps {
   tenants: Tenant[];
+  registeredUsers?: AppUser[];
+  activePropertyId?: string;
   role: UserRole;
   currentUserName?: string;
   upiId?: string;
@@ -55,6 +57,8 @@ interface RentProps {
 
 export default function RentMeterSection({
   tenants,
+  registeredUsers = [],
+  activePropertyId,
   role,
   currentUserName,
   upiId = "owner@upi",
@@ -243,6 +247,72 @@ export default function RentMeterSection({
           >
             <BellRing className="w-3.5 h-3.5" /> आज के Due अलर्ट भेजें
           </button>
+        </div>
+      )}
+
+      {/* Registered App Logins (Guests who signed in via App / Google) */}
+      {isAdmin && registeredUsers.length > 0 && (
+        <div className="mb-6 p-4 rounded-3xl border border-cyan-400/20 bg-cyan-500/[0.04]">
+          <div className="flex items-center justify-between gap-2 mb-3">
+            <div>
+              <div className="text-[11px] font-mono uppercase tracking-wider text-cyan-300 font-bold">
+                📱 ऐप में लॉगिन किए हुए गेस्ट ({registeredUsers.length})
+              </div>
+              <p className="text-[11px] text-slate-400">
+                जो भी नया गेस्ट ऐप में लॉगिन करेगा उसका नाम यहाँ दिखेगा।
+              </p>
+            </div>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+            {registeredUsers
+              .filter(
+                (u) =>
+                  !activePropertyId ||
+                  !u.propertyId ||
+                  u.propertyId === activePropertyId ||
+                  u.propertyId === "default-property"
+              )
+              .map((u) => {
+                const alreadyInRentList = tenants.some(
+                  (t) =>
+                    t.name.trim().toLowerCase() === u.name.trim().toLowerCase() ||
+                    (u.phone && t.phone === u.phone)
+                );
+                return (
+                  <div
+                    key={u.id}
+                    className="flex items-center justify-between gap-2 p-3 rounded-2xl bg-[#0b0c12]/80 border border-white/[0.08]"
+                  >
+                    <div className="min-w-0">
+                      <div className="text-xs font-bold text-white truncate">{u.name}</div>
+                      <div className="text-[10px] text-slate-400 truncate">
+                        {u.email || u.phone || "Guest"}
+                      </div>
+                      <div className="text-[10px] text-cyan-300/80 font-mono truncate">
+                        {u.room || "Room Pending"}
+                      </div>
+                    </div>
+                    {!alreadyInRentList ? (
+                      <button
+                        onClick={() => {
+                          setNewName(u.name);
+                          setNewPhone(u.phone || "");
+                          setNewRoom(u.room || "");
+                          setIsAddModalOpen(true);
+                        }}
+                        className="shrink-0 px-2.5 py-1.5 rounded-full bg-white text-black text-[10px] font-extrabold hover:bg-slate-200"
+                      >
+                        + किराया कार्ड
+                      </button>
+                    ) : (
+                      <span className="shrink-0 px-2 py-1 rounded-full bg-emerald-500/15 text-emerald-300 text-[10px] font-bold">
+                        Added ✓
+                      </span>
+                    )}
+                  </div>
+                );
+              })}
+          </div>
         </div>
       )}
 

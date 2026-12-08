@@ -595,6 +595,29 @@ export async function syncGoogleAuthUser(): Promise<AppUser | null> {
   }
 
   // Otherwise create a new record (Developer for DEVELOPER_EMAIL, Resident for everyone else)
+  let assignedPropertyId: string | null = isDevEmail ? null : "default-property";
+  if (!isDevEmail) {
+    try {
+      const savedPropId =
+        typeof window !== "undefined" ? localStorage.getItem("jg_active_property_id") : null;
+      const { data: props } = await sb
+        .from("properties")
+        .select("id")
+        .order("created_at", { ascending: false })
+        .limit(10);
+      if (props && props.length > 0) {
+        if (savedPropId && props.some((p) => p.id === savedPropId)) {
+          assignedPropertyId = savedPropId;
+        } else {
+          const customProp = props.find((p) => p.id !== "default-property");
+          assignedPropertyId = customProp ? customProp.id : props[0].id;
+        }
+      } else if (savedPropId) {
+        assignedPropertyId = savedPropId;
+      }
+    } catch {}
+  }
+
   const fullName =
     (authUser.user_metadata?.full_name as string) ||
     cleanEmail.split("@")[0] ||
@@ -607,7 +630,7 @@ export async function syncGoogleAuthUser(): Promise<AppUser | null> {
     phone: "",
     password: "google-oauth-user",
     role: isDevEmail ? "developer" : "user",
-    propertyId: isDevEmail ? null : "default-property",
+    propertyId: assignedPropertyId,
     room: isDevEmail ? "HQ" : "Room / Bed Pending",
   };
 

@@ -395,6 +395,9 @@ export default function Home() {
 
   // Load saved data from Supabase + subscribe to Realtime
   useEffect(() => {
+    try {
+      localStorage.setItem("jg_active_property_id", activePropertyId);
+    } catch {}
     const syncSupabase = async () => {
       try {
         const data = await fetchAllFromSupabase(activePropertyId);
@@ -642,7 +645,11 @@ export default function Home() {
       triggerNativeHaptic("MEDIUM");
       const msg = `${activeProperty.propertyName} में पानी की मोटर चालू है! टंकी / बाल्टी भर लें (${autoOffMins} मिनट)।`;
       triggerToast("💧 मोटर चालू हो गई!", msg, "water");
-      triggerServerPush("💧 पानी की मोटर चालू है!", msg, "motor-alert");
+      triggerServerPush("💧 पानी की मोटर चालू है!", msg, "motor-alert").then((res) => {
+        if (typeof res?.sent === "number" && res.sent > 0) {
+          triggerToast("📢 अलर्ट भेजा गया", `${res.sent} डिवाइस पर मोटर अलर्ट पहुँच गया।`, "info");
+        }
+      });
     } else {
       triggerNativeHaptic("LIGHT");
       const msg = "पानी की मोटर बंद कर दी गई है।";
@@ -945,6 +952,8 @@ export default function Home() {
 
         <RentMeterSection
           tenants={tenants}
+          registeredUsers={users.filter((u) => u.role === "user")}
+          activePropertyId={activePropertyId}
           role={role}
           currentUserName={currentUser?.name}
           upiId={activeProperty.upiOrPaymentNote}
