@@ -2,7 +2,8 @@
 
 import React, { useState, useEffect } from "react";
 import { AceternityCard } from "../ui/AceternityCard";
-import { Utensils, DoorOpen, PhoneCall, Pencil, Plus, Check, X, Clock } from "lucide-react";
+import AnimatedIcon from "../ui/AnimatedIcon";
+import { DoorOpen, PhoneCall, Pencil, Plus, Check, X, Clock } from "lucide-react";
 import {
   normalizeMessMenu,
   type EmergencyContact,
@@ -142,7 +143,14 @@ export default function HostelEssentialsSection({
     <section id="hostel-life" className="py-16 px-3 sm:px-4 max-w-5xl mx-auto">
       <div className="mb-8">
         <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-[var(--accent-sage)]/40 bg-[var(--sage-bg)] text-[var(--sage-ink)] text-[11px] font-mono font-bold uppercase tracking-wider mb-2.5">
-          {hasFoodFacility ? "🍲 हॉस्टल की रोज़मर्रा सुविधाएं" : "🏠 हॉस्टल गेट पास और हेल्पलाइन"}
+          {hasFoodFacility ? (
+            <>
+              <AnimatedIcon name="messPlate" size={16} surface="clean" trigger="hover" />
+              <span>हॉस्टल की रोज़मर्रा सुविधाएं</span>
+            </>
+          ) : (
+            "🏠 हॉस्टल गेट पास और हेल्पलाइन"
+          )}
         </div>
         <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-[var(--ink-primary)]">
           {hasFoodFacility
@@ -166,10 +174,13 @@ export default function HostelEssentialsSection({
           <AceternityCard glowColor="rgba(245, 158, 11, 0.08)">
             <div>
               <div className="flex items-center justify-between mb-4">
-                <div className="flex items-center gap-2">
-                  <div className="w-9 h-9 rounded-2xl bg-[var(--gold-bg)] border border-[#f59e0b]/40 flex items-center justify-center text-[var(--gold-ink)]">
-                    <Utensils className="w-4 h-4" />
-                  </div>
+                <div className="flex items-center gap-2.5">
+                  <AnimatedIcon
+                    name="messMenu"
+                    size={38}
+                    trigger="hover"
+                    rounded="rounded-2xl"
+                  />
                   <div>
                     <h3 className="text-sm font-extrabold text-[var(--ink-primary)]">
                       आज का मेन्यू
@@ -190,7 +201,10 @@ export default function HostelEssentialsSection({
 
               {(normalized.foodCharges || 0) > 0 || normalized.chargesNote ? (
                 <div className="mb-3 px-3 py-2 rounded-xl bg-[var(--gold-bg)] border border-[#f59e0b]/35 text-[11px] font-bold text-[var(--gold-ink)] flex items-center justify-between gap-2">
-                  <span>🍽️ Mess Charge</span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <AnimatedIcon name="messPlate" size={18} surface="clean" trigger="hover" />
+                    <span>Mess Charge</span>
+                  </span>
                   <span className="font-mono">
                     {(normalized.foodCharges || 0) > 0
                       ? `₹${normalized.foodCharges!.toLocaleString("en-IN")}/month`

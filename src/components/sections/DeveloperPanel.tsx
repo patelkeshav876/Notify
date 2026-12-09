@@ -3,7 +3,8 @@
 import React, { useState } from "react";
 import { motion } from "framer-motion";
 import { AceternityCard } from "../ui/AceternityCard";
-import { Building2, UserPlus, Shield, Plus, CheckCircle2, Utensils } from "lucide-react";
+import AnimatedIcon from "../ui/AnimatedIcon";
+import { UserPlus, Shield, Plus, CheckCircle2, Utensils } from "lucide-react";
 import type { AppUser, HostelProperty } from "@/lib/dbSync";
 import {
   createDefaultMessConfig,
@@ -96,16 +97,25 @@ export default function DeveloperPanel({
     <section className="pt-24 pb-8 px-3 sm:px-4 max-w-5xl mx-auto">
       <div className="rounded-3xl border border-[var(--border-hairline)] bg-[var(--surface)] p-6 shadow-[var(--shadow-card)] transition-colors duration-300">
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6">
-          <div>
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--gold-bg)] border border-[#f59e0b]/40 text-[var(--gold-ink)] text-[11px] font-mono font-bold uppercase mb-2">
-              <Shield className="w-3.5 h-3.5" /> Developer Control Panel
+          <div className="flex items-start gap-3">
+            <AnimatedIcon
+              name="propertyBuilding"
+              size={44}
+              trigger="hover"
+              rounded="rounded-2xl"
+              className="mt-1"
+            />
+            <div>
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--gold-bg)] border border-[#f59e0b]/40 text-[var(--gold-ink)] text-[11px] font-mono font-bold uppercase mb-2">
+                <Shield className="w-3.5 h-3.5" /> Developer Control Panel
+              </div>
+              <h2 className="text-2xl font-extrabold text-[var(--ink-primary)]">
+                हॉस्टल और Admin मैनेज करें
+              </h2>
+              <p className="text-xs text-[var(--ink-muted)] mt-0.5">
+                सिर्फ़ Developer नए हॉस्टल जोड़ सकता है और Owner (Admin) बना सकता है।
+              </p>
             </div>
-            <h2 className="text-2xl font-extrabold text-[var(--ink-primary)]">
-              हॉस्टल और Admin मैनेज करें
-            </h2>
-            <p className="text-xs text-[var(--ink-muted)] mt-0.5">
-              सिर्फ़ Developer नए हॉस्टल जोड़ सकता है और Owner (Admin) बना सकता है।
-            </p>
           </div>
 
           <div className="flex flex-wrap gap-2">
@@ -143,8 +153,14 @@ export default function DeveloperPanel({
               >
                 <div onClick={() => onSelectProperty(p.id)} className="cursor-pointer">
                   <div className="flex items-start justify-between gap-2 mb-2">
-                    <div className="flex items-center gap-2">
-                      <Building2 className="w-4 h-4 text-[var(--accent-terracotta)]" />
+                    <div className="flex items-center gap-2.5">
+                      <AnimatedIcon
+                        name="propertyBuilding"
+                        size={30}
+                        trigger="active"
+                        active={isActive}
+                        rounded="rounded-xl"
+                      />
                       <h3 className="text-sm font-extrabold text-[var(--ink-primary)]">
                         {p.propertyName}
                       </h3>
@@ -164,7 +180,11 @@ export default function DeveloperPanel({
                           : "bg-[var(--surface)] text-[var(--ink-muted)] border-[var(--border-hairline)]"
                       }`}
                     >
-                      <Utensils className="w-2.5 h-2.5" />
+                      {p.hasFoodFacility ? (
+                        <AnimatedIcon name="messPlate" size={13} surface="clean" trigger="hover" />
+                      ) : (
+                        <Utensils className="w-2.5 h-2.5" />
+                      )}
                       {p.hasFoodFacility ? "Mess: Yes" : "Mess: No"}
                     </span>
                   </div>
@@ -305,8 +325,9 @@ export default function DeveloperPanel({
             animate={{ opacity: 1, scale: 1 }}
             className="w-full max-w-md bg-[var(--surface)] border border-[var(--border-hairline)] rounded-3xl p-6 shadow-[var(--shadow-modal)] text-[var(--ink-primary)]"
           >
-            <h3 className="text-base font-extrabold text-[var(--ink-primary)] mb-4">
-              Naya Admin (Owner) Banayein
+            <h3 className="text-base font-extrabold text-[var(--ink-primary)] mb-4 flex items-center gap-2">
+              <AnimatedIcon name="userProfile" size={24} surface="clean" trigger="hover" />
+              <span>नया Admin (Owner) Banayein</span>
             </h3>
             <form onSubmit={handleAdminSubmit} className="space-y-3.5">
               <div>

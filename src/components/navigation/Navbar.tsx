@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { SlideTabs } from "../ui/SlideTabs";
 import AppLogo from "../ui/AppLogo";
+import AnimatedIcon from "../ui/AnimatedIcon";
 import { motion, AnimatePresence } from "framer-motion";
 import { applyTheme, getStoredTheme, type ThemeMode } from "@/lib/theme";
 
@@ -134,13 +135,15 @@ export default function Navbar() {
             >
               {userLabel ? (
                 <>
+                  <AnimatedIcon name="userProfile" size={16} surface="clean" trigger="hover" />
                   <span className="max-w-[85px] truncate">{userLabel}</span>
                   <LogOut className="w-3.5 h-3.5 text-[var(--accent-terracotta)]" />
                 </>
               ) : (
                 <>
-                  <LogIn className="w-3.5 h-3.5 text-[var(--accent-terracotta)]" />
+                  <AnimatedIcon name="userProfile" size={16} surface="clean" trigger="hover" />
                   <span>लॉगिन</span>
+                  <LogIn className="w-3.5 h-3.5 text-[var(--accent-terracotta)]" />
                 </>
               )}
             </button>
@@ -193,8 +196,8 @@ export default function Navbar() {
             >
               <div className="flex items-start justify-between gap-3 mb-3">
                 <div className="flex items-center gap-2.5">
-                  <div className="w-9 h-9 rounded-2xl bg-[var(--gold-bg)] border border-[#f59e0b]/40 flex items-center justify-center text-[var(--accent-terracotta)]">
-                    <LogOut className="w-4 h-4" />
+                  <div className="w-10 h-10 rounded-2xl bg-[var(--gold-bg)] border border-[#f59e0b]/40 flex items-center justify-center shrink-0">
+                    <AnimatedIcon name="userProfile" size={24} surface="clean" trigger="hover" />
                   </div>
                   <div>
                     <h3

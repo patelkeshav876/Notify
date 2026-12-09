@@ -14,6 +14,7 @@ import OwnerRegisterModal, {
 } from "@/components/modals/OwnerRegisterModal";
 import AuthModal from "@/components/auth/AuthModal";
 import { TracingBeam } from "@/components/ui/TracingBeam";
+import AnimatedIcon from "@/components/ui/AnimatedIcon";
 import { SoundFx, formatDate } from "@/lib/utils";
 import { subscribePhoneToPush, triggerServerPush } from "@/lib/pushClient";
 import { API_BASE_URL, isNativeApp, triggerNativeHaptic } from "@/lib/nativeApp";
@@ -109,6 +110,7 @@ export default function Home() {
   ]);
   const [activePropertyId, setActivePropertyId] = useState("default-property");
   const [isPropertyModalOpen, setIsPropertyModalOpen] = useState(false);
+  const [isCloudSyncing, setIsCloudSyncing] = useState(false);
 
   const activeProperty =
     properties.find((p) => p.id === activePropertyId) || properties[0];
@@ -412,7 +414,8 @@ export default function Home() {
     try {
       localStorage.setItem("jg_active_property_id", activePropertyId);
     } catch {}
-    const syncSupabase = async () => {
+    const syncSupabase = async (showSpinner = false) => {
+      if (showSpinner) setIsCloudSyncing(true);
       try {
         const data = await fetchAllFromSupabase(activePropertyId);
         if (data) {
@@ -468,11 +471,13 @@ export default function Home() {
           if (data.emergencyContacts) setEmergencyContacts(data.emergencyContacts);
           if (data.leaveRequests) setLeaveRequests(data.leaveRequests);
         }
-      } catch {}
+      } catch {} finally {
+        if (showSpinner) setIsCloudSyncing(false);
+      }
     };
 
-    syncSupabase();
-    const unsubscribe = subscribeToRealtimeChanges(syncSupabase);
+    syncSupabase(true);
+    const unsubscribe = subscribeToRealtimeChanges(() => syncSupabase(false));
 
     fetch(`${API_BASE_URL}/api/push/vapid`)
       .then((r) => r.json())
@@ -1059,13 +1064,34 @@ export default function Home() {
                 : "bg-[var(--surface)] text-[var(--ink-primary)] border-[var(--border-hairline)]"
             }`}
           >
-            <span className="text-xl">
-              {toast.type === "alarm" ? "🚨" : toast.type === "water" ? "💧" : "🔔"}
+            <span className="inline-flex items-center justify-center shrink-0">
+              {toast.type === "alarm" ? (
+                <span className="text-xl">🚨</span>
+              ) : toast.type === "water" ? (
+                <AnimatedIcon name="waterDrops" size={26} trigger="always" rounded="rounded-lg" />
+              ) : (
+                <AnimatedIcon name="megaphone" size={22} surface="clean" trigger="hover" />
+              )}
             </span>
             <div>
               <div className="text-xs font-extrabold">{toast.title}</div>
               <div className="text-[11px] opacity-90">{toast.message}</div>
             </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Non-blocking Initial Cloud Sync Indicator */}
+      <AnimatePresence>
+        {isCloudSyncing && (
+          <motion.div
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 12 }}
+            className="fixed bottom-20 md:bottom-5 right-4 z-40 px-3 py-1.5 rounded-full bg-[var(--surface)] border border-[var(--border-hairline)] shadow-[var(--shadow-card)] flex items-center gap-2 text-[11px] font-mono font-bold text-[var(--ink-muted)]"
+          >
+            <AnimatedIcon name="loading" size={20} trigger="always" rounded="rounded-md" />
+            <span>Syncing...</span>
           </motion.div>
         )}
       </AnimatePresence>

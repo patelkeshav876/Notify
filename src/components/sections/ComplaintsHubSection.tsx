@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { AceternityCard } from "../ui/AceternityCard";
 import { SlideTabs } from "../ui/SlideTabs";
+import AnimatedIcon from "../ui/AnimatedIcon";
 import { formatDate } from "@/lib/utils";
 import { Wrench, Plus, MessageSquare, Sparkles, Camera, Trash2, X } from "lucide-react";
 import type { UserRole } from "@/lib/dbSync";
@@ -148,9 +149,18 @@ export default function ComplaintsHubSection({
       </div>
 
       {/* Bento Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        <AnimatePresence mode="popLayout">
-          {filtered.map((item) => (
+      {filtered.length === 0 ? (
+        <div className="p-8 rounded-3xl border border-[var(--border-hairline)] bg-[var(--surface)] shadow-[var(--shadow-card)] text-center">
+          <Wrench className="w-7 h-7 text-[var(--ink-muted)] mx-auto mb-2" />
+          <div className="text-sm font-bold text-[var(--ink-primary)]">कोई शिकायत नहीं मिली</div>
+          <p className="text-xs text-[var(--ink-muted)] mt-1">
+            चुने गए फ़िल्टर ({filter}) में अभी कोई टिकट नहीं है।
+          </p>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          <AnimatePresence mode="popLayout">
+            {filtered.map((item) => (
             <motion.div
               key={item.id}
               layout
@@ -251,9 +261,10 @@ export default function ComplaintsHubSection({
                 </div>
               </AceternityCard>
             </motion.div>
-          ))}
-        </AnimatePresence>
-      </div>
+            ))}
+          </AnimatePresence>
+        </div>
+      )}
 
       {/* New Complaint Modal */}
       {isModalOpen && (
@@ -368,9 +379,12 @@ export default function ComplaintsHubSection({
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="flex-1 py-2.5 rounded-full bg-[var(--accent-terracotta)] hover:bg-[var(--accent-terracotta-hover)] text-white text-xs font-extrabold shadow-[0_4px_14px_rgba(217,83,56,0.25)] transition-colors"
+                  className="flex-1 py-2.5 rounded-full bg-[var(--accent-terracotta)] hover:bg-[var(--accent-terracotta-hover)] disabled:opacity-75 text-white text-xs font-extrabold shadow-[0_4px_14px_rgba(217,83,56,0.25)] transition-colors inline-flex items-center justify-center gap-2"
                 >
-                  {submitting ? "भेजा जा रहा है..." : "शिकायत भेजें ✓"}
+                  {submitting && (
+                    <AnimatedIcon name="loading" size={18} trigger="always" rounded="rounded-md" />
+                  )}
+                  <span>{submitting ? "भेजा जा रहा है..." : "शिकायत भेजें ✓"}</span>
                 </button>
               </div>
             </form>
@@ -549,9 +563,12 @@ export default function ComplaintsHubSection({
                 type="button"
                 disabled={deleting}
                 onClick={handleConfirmDelete}
-                className="flex-1 py-2.5 rounded-full bg-[var(--accent-terracotta)] hover:bg-[var(--accent-terracotta-hover)] disabled:opacity-60 text-white text-xs font-extrabold shadow-[0_4px_14px_rgba(217,83,56,0.25)]"
+                className="flex-1 py-2.5 rounded-full bg-[var(--accent-terracotta)] hover:bg-[var(--accent-terracotta-hover)] disabled:opacity-60 text-white text-xs font-extrabold shadow-[0_4px_14px_rgba(217,83,56,0.25)] inline-flex items-center justify-center gap-2"
               >
-                {deleting ? "Deleting..." : "Yes, Delete"}
+                {deleting && (
+                  <AnimatedIcon name="loading" size={18} trigger="always" rounded="rounded-md" />
+                )}
+                <span>{deleting ? "Deleting..." : "Yes, Delete"}</span>
               </button>
             </div>
           </motion.div>

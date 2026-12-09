@@ -3,8 +3,9 @@
 import React, { useState } from "react";
 import { motion } from "framer-motion";
 import { AceternityCard } from "../ui/AceternityCard";
+import AnimatedIcon from "../ui/AnimatedIcon";
 import { formatDate } from "@/lib/utils";
-import { Megaphone, Plus, Bell, Trash2, X } from "lucide-react";
+import { Megaphone, Plus, Trash2, X } from "lucide-react";
 import type { UserRole } from "@/lib/dbSync";
 
 export interface Notice {
@@ -64,16 +65,25 @@ export default function NoticeTickerSection({
   return (
     <section id="notices" className="py-16 px-3 sm:px-4 max-w-5xl mx-auto">
       <div className="flex flex-col sm:flex-row items-start sm:items-end justify-between gap-4 mb-8">
-        <div>
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-[#f59e0b]/40 bg-[var(--gold-bg)] text-[var(--gold-ink)] text-[11px] font-mono font-bold uppercase tracking-wider mb-2.5">
-            <Megaphone className="w-3.5 h-3.5" /> सभी के लिए सूचना
+        <div className="flex items-start gap-3">
+          <AnimatedIcon
+            name="noticeBroadcast"
+            size={44}
+            trigger="hover"
+            rounded="rounded-2xl"
+            className="hidden sm:inline-flex mt-1"
+          />
+          <div>
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-[#f59e0b]/40 bg-[var(--gold-bg)] text-[var(--gold-ink)] text-[11px] font-mono font-bold uppercase tracking-wider mb-2.5">
+              <Megaphone className="w-3.5 h-3.5" /> सभी के लिए सूचना
+            </div>
+            <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-[var(--ink-primary)]">
+              ज़रूरी सूचना (Notices)।
+            </h2>
+            <p className="text-xs sm:text-sm text-[var(--ink-muted)] mt-1">
+              टंकी सफाई, गेट टाइमिंग या बिल्डिंग की ज़रूरी जानकारी सबको एक साथ भेजें।
+            </p>
           </div>
-          <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-[var(--ink-primary)]">
-            ज़रूरी सूचना (Notices)।
-          </h2>
-          <p className="text-xs sm:text-sm text-[var(--ink-muted)] mt-1">
-            टंकी सफाई, गेट टाइमिंग या बिल्डिंग की ज़रूरी जानकारी सबको एक साथ भेजें।
-          </p>
         </div>
 
         {isAdmin && (
@@ -88,24 +98,45 @@ export default function NoticeTickerSection({
         )}
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {notices.map((n) => (
-          <AceternityCard
-            key={n.id}
-            glowColor={
-              n.priority === "Important"
-                ? "rgba(245, 158, 11, 0.1)"
-                : "rgba(125, 148, 126, 0.1)"
-            }
-          >
-            <div>
-              <div className="flex items-center justify-between gap-2 mb-3">
-                <h3 className="text-base font-extrabold text-[var(--ink-primary)] flex items-center gap-2">
-                  <div className="w-7 h-7 rounded-full bg-[var(--gold-bg)] border border-[#f59e0b]/35 flex items-center justify-center shrink-0">
-                    <Bell className="w-3.5 h-3.5 text-[var(--accent-terracotta)]" />
-                  </div>
-                  <span>{n.title}</span>
-                </h3>
+      {notices.length === 0 ? (
+        <div className="p-8 rounded-3xl border border-[var(--border-hairline)] bg-[var(--surface)] shadow-[var(--shadow-card)] flex flex-col items-center justify-center text-center gap-3">
+          <AnimatedIcon name="megaphone" size={44} surface="clean" trigger="hover" />
+          <div className="text-sm font-bold text-[var(--ink-primary)]">अभी कोई सूचना नहीं है</div>
+          <p className="text-xs text-[var(--ink-muted)] max-w-sm">
+            नई सूचना या घोषणा पोस्ट करने पर सभी मेंबर्स को यहाँ दिखेगी।
+          </p>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {notices.map((n) => (
+            <AceternityCard
+              key={n.id}
+              glowColor={
+                n.priority === "Important"
+                  ? "rgba(245, 158, 11, 0.1)"
+                  : "rgba(125, 148, 126, 0.1)"
+              }
+            >
+              <div>
+                <div className="flex items-center justify-between gap-2 mb-3">
+                  <h3 className="text-base font-extrabold text-[var(--ink-primary)] flex items-center gap-2.5">
+                    {n.priority === "Important" ? (
+                      <AnimatedIcon
+                        name="noticeBroadcast"
+                        size={30}
+                        trigger="hover"
+                        rounded="rounded-xl"
+                      />
+                    ) : (
+                      <AnimatedIcon
+                        name="megaphone"
+                        size={26}
+                        surface="clean"
+                        trigger="hover"
+                      />
+                    )}
+                    <span>{n.title}</span>
+                  </h3>
                 <div className="flex items-center gap-1.5">
                   <span
                     className={`text-[10px] font-mono font-bold px-2.5 py-1 rounded-full border whitespace-nowrap ${
@@ -143,8 +174,9 @@ export default function NoticeTickerSection({
               Posted {formatDate(n.postedAt)}
             </div>
           </AceternityCard>
-        ))}
-      </div>
+          ))}
+        </div>
+      )}
 
       {/* Add Notice Modal */}
       {isModalOpen && (
@@ -281,9 +313,12 @@ export default function NoticeTickerSection({
                 type="button"
                 disabled={deleting}
                 onClick={handleConfirmDelete}
-                className="flex-1 py-2.5 rounded-full bg-[var(--accent-terracotta)] hover:bg-[var(--accent-terracotta-hover)] disabled:opacity-60 text-white text-xs font-extrabold shadow-[0_4px_14px_rgba(217,83,56,0.25)]"
+                className="flex-1 py-2.5 rounded-full bg-[var(--accent-terracotta)] hover:bg-[var(--accent-terracotta-hover)] disabled:opacity-60 text-white text-xs font-extrabold shadow-[0_4px_14px_rgba(217,83,56,0.25)] inline-flex items-center justify-center gap-2"
               >
-                {deleting ? "Deleting..." : "Yes, Delete"}
+                {deleting && (
+                  <AnimatedIcon name="loading" size={18} trigger="always" rounded="rounded-md" />
+                )}
+                <span>{deleting ? "Deleting..." : "Yes, Delete"}</span>
               </button>
             </div>
           </motion.div>

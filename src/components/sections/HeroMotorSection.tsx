@@ -3,17 +3,15 @@
 import React, { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import WaterSphereCanvas from "../3d/WaterSphereCanvas";
+import AnimatedIcon from "../ui/AnimatedIcon";
 import { SoundFx } from "@/lib/utils";
 import {
-  Droplet,
   Power,
   AlertTriangle,
   Clock,
   ShieldCheck,
   Wrench,
-  IndianRupee,
   Bell,
-  Building2,
   Pencil,
 } from "lucide-react";
 import type { PropertyDetails } from "../modals/OwnerRegisterModal";
@@ -112,16 +110,18 @@ export default function HeroMotorSection({
       >
         <a
           href="#"
-          className={`flex items-center gap-2 px-3.5 py-1.5 rounded-full border text-xs font-semibold whitespace-nowrap transition-all ${
+          className={`flex items-center gap-2 px-3 py-1.5 rounded-full border text-xs font-semibold whitespace-nowrap transition-all ${
             motorState.isOn
               ? "bg-[var(--gold-bg)] border-[#f59e0b]/45 text-[var(--ink-primary)] shadow-sm"
               : "bg-[var(--surface)] border-[var(--border-hairline)] text-[var(--ink-primary)] shadow-[var(--shadow-card)] hover:border-[var(--ink-muted)]"
           }`}
         >
-          <span
-            className={`w-2 h-2 rounded-full ${
-              motorState.isOn ? "bg-[var(--accent-terracotta)] animate-ping" : "bg-[var(--accent-sage)]"
-            }`}
+          <AnimatedIcon
+            name="waterDrops"
+            size={20}
+            trigger="active"
+            active={motorState.isOn}
+            rounded="rounded-full"
           />
           <span>पानी: {motorState.isOn ? "मोटर चालू है" : "बंद है"}</span>
         </a>
@@ -138,7 +138,7 @@ export default function HeroMotorSection({
           href="#rent"
           className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-[var(--border-hairline)] bg-[var(--surface)] hover:border-[var(--accent-sage)]/60 text-xs font-semibold text-[var(--ink-primary)] shadow-[var(--shadow-card)] whitespace-nowrap transition-all"
         >
-          <IndianRupee className="w-3.5 h-3.5 text-[var(--accent-sage)]" />
+          <AnimatedIcon name="rentWallet" size={18} surface="clean" trigger="hover" />
           <span>{pendingRentCount} किराया बाकी</span>
         </a>
 
@@ -184,8 +184,13 @@ export default function HeroMotorSection({
 
         {/* Property Summary Pill */}
         <div className="mt-4 inline-flex flex-wrap items-center justify-center gap-2 px-4 py-2 rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface)] shadow-[var(--shadow-card)] text-xs">
-          <span className="flex items-center gap-1.5 font-bold text-[var(--ink-primary)]">
-            <Building2 className="w-3.5 h-3.5 text-[var(--accent-terracotta)]" />
+          <span className="flex items-center gap-2 font-bold text-[var(--ink-primary)]">
+            <AnimatedIcon
+              name="propertyBuilding"
+              size={24}
+              trigger="hover"
+              rounded="rounded-lg"
+            />
             {properties.length > 1 && onSelectProperty ? (
               <select
                 value={activePropertyId || properties[0]?.id}
@@ -256,20 +261,29 @@ export default function HeroMotorSection({
                   : "bg-[var(--surface-subtle)] border-[var(--border-hairline)] text-[var(--ink-muted)]"
               }`}
             >
-              <span
-                className={`w-2 h-2 rounded-full ${
-                  motorState.isOn ? "bg-[var(--accent-terracotta)] animate-ping" : "bg-[var(--ink-muted)]"
-                }`}
+              <AnimatedIcon
+                name="waterLevel"
+                size={16}
+                surface="clean"
+                trigger="active"
+                active={motorState.isOn}
               />
-              {motorState.isOn ? "मोटर चालू है 💧" : "मोटर बंद है"}
+              {motorState.isOn ? "मोटर चालू है" : "मोटर बंद है"}
             </div>
           </div>
 
           {/* Right: Simple Controls */}
           <div className="lg:col-span-6 flex flex-col items-center lg:items-start text-center lg:text-left gap-5">
             <div>
-              <div className="inline-flex items-center gap-1.5 text-xs font-mono uppercase tracking-wider text-[var(--accent-terracotta)] font-bold mb-1">
-                💧 पानी की मोटर
+              <div className="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-[var(--accent-terracotta)] font-bold mb-1.5">
+                <AnimatedIcon
+                  name="waterDrops"
+                  size={26}
+                  trigger="active"
+                  active={motorState.isOn}
+                  rounded="rounded-lg"
+                />
+                <span>पानी की मोटर</span>
               </div>
               <div className="text-5xl sm:text-6xl font-black font-mono tracking-tight text-[var(--ink-primary)]">
                 {formatTimer(elapsedSecs)}
@@ -306,8 +320,14 @@ export default function HeroMotorSection({
                     : "bg-[var(--surface-subtle)] border-[var(--border-hairline)] text-[var(--ink-primary)]"
                 }`}
               >
-                <div className="text-xs font-extrabold flex items-center gap-1.5">
-                  <Droplet className="w-4 h-4 text-[var(--accent-terracotta)]" />
+                <div className="text-xs font-extrabold flex items-center gap-2">
+                  <AnimatedIcon
+                    name="waterLevel"
+                    size={20}
+                    surface="clean"
+                    trigger="active"
+                    active={motorState.isOn}
+                  />
                   {motorState.isOn
                     ? "पानी आ रहा है — जल्दी बाल्टी / टंकी भर लें!"
                     : `पानी आने का समय: ${propertyProfile.waterTiming}`}

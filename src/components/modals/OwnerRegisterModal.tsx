@@ -2,7 +2,8 @@
 
 import React, { useState, useEffect } from "react";
 import { motion } from "framer-motion";
-import { Building2, Droplet, Sparkles, Utensils, X } from "lucide-react";
+import AnimatedIcon from "../ui/AnimatedIcon";
+import { Droplet, Sparkles, X } from "lucide-react";
 
 export interface MealSlotConfig {
   menu: string;
@@ -93,8 +94,8 @@ export function MessFacilityFields({
   return (
     <div className="p-3.5 rounded-2xl bg-[var(--surface-subtle)] border border-[var(--border-hairline)] space-y-3">
       <div>
-        <label className="text-[11px] font-mono font-bold text-[var(--ink-primary)] flex items-center gap-1.5 mb-2">
-          <Utensils className="w-3.5 h-3.5 text-[var(--accent-terracotta)]" />
+        <label className="text-[11px] font-mono font-bold text-[var(--ink-primary)] flex items-center gap-2 mb-2">
+          <AnimatedIcon name="messPlate" size={20} surface="clean" trigger="hover" />
           Do you provide food/mess facilities?
         </label>
         <div className="grid grid-cols-2 gap-2">
@@ -267,9 +268,12 @@ export default function OwnerRegisterModal({
       >
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-2xl bg-[var(--gold-bg)] border border-[#f59e0b]/35 flex items-center justify-center text-[var(--accent-terracotta)]">
-              <Building2 className="w-4 h-4" />
-            </div>
+            <AnimatedIcon
+              name="propertyBuilding"
+              size={38}
+              trigger="hover"
+              rounded="rounded-2xl"
+            />
             <div>
               <h3 className="text-base font-extrabold text-[var(--ink-primary)]">
                 Owner Property Setup

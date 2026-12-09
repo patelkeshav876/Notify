@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { motion } from "framer-motion";
 import { AceternityCard } from "../ui/AceternityCard";
+import AnimatedIcon from "../ui/AnimatedIcon";
 import { formatDate, validateAadhaarNumber, maskAadhaar } from "@/lib/utils";
 import { ShieldCheck, FileText, Upload, Eye, X, CheckCircle2, AlertCircle } from "lucide-react";
 import type { UserRole } from "@/lib/dbSync";
@@ -133,7 +134,10 @@ export default function IdentityVaultSection({
                       <h3 className="text-sm font-extrabold text-[var(--ink-primary)] leading-snug">
                         {doc.docType}
                       </h3>
-                      <p className="text-xs text-[var(--ink-muted)] mt-0.5">{doc.tenantName}</p>
+                      <p className="text-xs text-[var(--ink-muted)] mt-0.5 flex items-center gap-1.5">
+                        <AnimatedIcon name="userProfile" size={14} surface="clean" trigger="hover" />
+                        <span>{doc.tenantName}</span>
+                      </p>
                     </div>
                   </div>
                   <span
@@ -282,9 +286,12 @@ export default function IdentityVaultSection({
                 <button
                   type="submit"
                   disabled={uploading}
-                  className="flex-1 py-2.5 rounded-full bg-[var(--accent-terracotta)] hover:bg-[var(--accent-terracotta-hover)] text-white text-xs font-extrabold shadow-[0_4px_14px_rgba(217,83,56,0.25)]"
+                  className="flex-1 py-2.5 rounded-full bg-[var(--accent-terracotta)] hover:bg-[var(--accent-terracotta-hover)] disabled:opacity-75 text-white text-xs font-extrabold shadow-[0_4px_14px_rgba(217,83,56,0.25)] inline-flex items-center justify-center gap-2"
                 >
-                  {uploading ? "अपलोड हो रहा है..." : "अपलोड करें"}
+                  {uploading && (
+                    <AnimatedIcon name="loading" size={18} trigger="always" rounded="rounded-md" />
+                  )}
+                  <span>{uploading ? "अपलोड हो रहा है..." : "अपलोड करें"}</span>
                 </button>
               </div>
             </form>

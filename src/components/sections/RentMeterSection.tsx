@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { motion } from "framer-motion";
 import { AceternityCard } from "../ui/AceternityCard";
+import AnimatedIcon from "../ui/AnimatedIcon";
 import { formatDate } from "@/lib/utils";
 import {
   IndianRupee,
@@ -200,7 +201,14 @@ export default function RentMeterSection({
         </div>
 
         {/* Summary Pill */}
-        <div className="w-full md:w-auto p-4 rounded-3xl border border-[var(--border-hairline)] bg-[var(--surface)] shadow-[var(--shadow-card)] flex items-center justify-between md:justify-start gap-5">
+        <div className="w-full md:w-auto p-4 rounded-3xl border border-[var(--border-hairline)] bg-[var(--surface)] shadow-[var(--shadow-card)] flex items-center justify-between md:justify-start gap-4">
+          <AnimatedIcon
+            name="rentWallet"
+            size={36}
+            surface="clean"
+            trigger="hover"
+            className="hidden sm:inline-flex"
+          />
           <div>
             <div className="text-[10px] font-mono uppercase text-[var(--ink-muted)]">
               बाकी किराया
@@ -255,8 +263,9 @@ export default function RentMeterSection({
         <div className="mb-6 p-4 rounded-3xl border border-[var(--border-hairline)] bg-[var(--surface)] shadow-[var(--shadow-card)]">
           <div className="flex items-center justify-between gap-2 mb-3">
             <div>
-              <div className="text-[11px] font-mono uppercase tracking-wider text-[var(--gold-ink)] font-bold">
-                📱 ऐप में लॉगिन किए हुए गेस्ट ({registeredUsers.length})
+              <div className="text-[11px] font-mono uppercase tracking-wider text-[var(--gold-ink)] font-bold flex items-center gap-1.5">
+                <AnimatedIcon name="userProfile" size={16} surface="clean" trigger="hover" />
+                <span>ऐप में लॉगिन किए हुए गेस्ट ({registeredUsers.length})</span>
               </div>
               <p className="text-[11px] text-[var(--ink-muted)]">
                 जो भी नया गेस्ट ऐप में लॉगिन करेगा उसका नाम यहाँ दिखेगा।
@@ -283,13 +292,21 @@ export default function RentMeterSection({
                     key={u.id}
                     className="flex items-center justify-between gap-2 p-3 rounded-2xl bg-[var(--surface-subtle)] border border-[var(--border-hairline)]"
                   >
-                    <div className="min-w-0">
-                      <div className="text-xs font-bold text-[var(--ink-primary)] truncate">{u.name}</div>
-                      <div className="text-[10px] text-[var(--ink-muted)] truncate">
-                        {u.email || u.phone || "Guest"}
-                      </div>
-                      <div className="text-[10px] text-[var(--sage-ink)] font-mono font-semibold truncate">
-                        {u.room || "Room Pending"}
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <AnimatedIcon
+                        name="userProfile"
+                        size={26}
+                        surface="clean"
+                        trigger="hover"
+                      />
+                      <div className="min-w-0">
+                        <div className="text-xs font-bold text-[var(--ink-primary)] truncate">{u.name}</div>
+                        <div className="text-[10px] text-[var(--ink-muted)] truncate">
+                          {u.email || u.phone || "Guest"}
+                        </div>
+                        <div className="text-[10px] text-[var(--sage-ink)] font-mono font-semibold truncate">
+                          {u.room || "Room Pending"}
+                        </div>
                       </div>
                     </div>
                     {!alreadyInRentList ? (
@@ -431,8 +448,16 @@ export default function RentMeterSection({
                     </div>
                   )}
 
-                  <div className="flex justify-between font-bold text-[var(--ink-primary)] pt-2 border-t border-[var(--border-hairline)]">
-                    <span>कुल रकम</span>
+                  <div className="flex justify-between items-center font-bold text-[var(--ink-primary)] pt-2 border-t border-[var(--border-hairline)]">
+                    <span className="inline-flex items-center gap-1.5">
+                      <AnimatedIcon
+                        name="rentPayment"
+                        size={20}
+                        trigger="hover"
+                        rounded="rounded-md"
+                      />
+                      <span>कुल रकम</span>
+                    </span>
                     <span className="font-mono text-[var(--accent-terracotta)] text-sm font-extrabold">
                       ₹{totalBill.toLocaleString("en-IN")}
                     </span>

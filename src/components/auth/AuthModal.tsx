@@ -2,7 +2,8 @@
 
 import React, { useState } from "react";
 import { motion } from "framer-motion";
-import { LogIn, UserPlus, X, Shield, KeyRound } from "lucide-react";
+import AnimatedIcon from "../ui/AnimatedIcon";
+import { LogIn, UserPlus, X, Shield } from "lucide-react";
 import { signInWithGoogle, type HostelProperty } from "@/lib/dbSync";
 
 interface AuthModalProps {
@@ -92,8 +93,8 @@ export default function AuthModal({
       >
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-2xl bg-[var(--gold-bg)] border border-[#f59e0b]/35 flex items-center justify-center text-[var(--accent-terracotta)]">
-              <KeyRound className="w-4 h-4" />
+            <div className="w-10 h-10 rounded-2xl bg-[var(--gold-bg)] border border-[#f59e0b]/35 flex items-center justify-center shrink-0">
+              <AnimatedIcon name="userProfile" size={24} surface="clean" trigger="hover" />
             </div>
             <div>
               <h3 className="text-base font-extrabold text-[var(--ink-primary)]">
@@ -227,9 +228,12 @@ export default function AuthModal({
             <button
               type="submit"
               disabled={loading}
-              className="w-full py-3 rounded-full bg-[var(--accent-terracotta)] hover:bg-[var(--accent-terracotta-hover)] text-white text-xs font-extrabold shadow-[0_4px_14px_rgba(217,83,56,0.25)] transition-all"
+              className="w-full py-3 rounded-full bg-[var(--accent-terracotta)] hover:bg-[var(--accent-terracotta-hover)] disabled:opacity-75 text-white text-xs font-extrabold shadow-[0_4px_14px_rgba(217,83,56,0.25)] transition-all inline-flex items-center justify-center gap-2"
             >
-              {loading ? "चेक हो रहा है..." : "लॉगिन करें"}
+              {loading && (
+                <AnimatedIcon name="loading" size={20} trigger="always" rounded="rounded-md" />
+              )}
+              <span>{loading ? "चेक हो रहा है..." : "लॉगिन करें"}</span>
             </button>
 
             {/* Quick Test Accounts Helper */}
@@ -356,9 +360,12 @@ export default function AuthModal({
             <button
               type="submit"
               disabled={loading}
-              className="w-full py-3 rounded-full bg-[var(--accent-terracotta)] text-white hover:bg-[var(--accent-terracotta-hover)] text-xs font-extrabold shadow-[0_4px_14px_rgba(217,83,56,0.25)] transition-all"
+              className="w-full py-3 rounded-full bg-[var(--accent-terracotta)] text-white hover:bg-[var(--accent-terracotta-hover)] disabled:opacity-75 text-xs font-extrabold shadow-[0_4px_14px_rgba(217,83,56,0.25)] transition-all inline-flex items-center justify-center gap-2"
             >
-              {loading ? "अकाउंट बन रहा है..." : "अकाउंट बनाएं और लॉगिन करें"}
+              {loading && (
+                <AnimatedIcon name="loading" size={20} trigger="always" rounded="rounded-md" />
+              )}
+              <span>{loading ? "अकाउंट बन रहा है..." : "अकाउंट बनाएं और लॉगिन करें"}</span>
             </button>
           </form>
         )}
