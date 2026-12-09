@@ -17,7 +17,7 @@ import {
   Pencil,
 } from "lucide-react";
 import type { PropertyDetails } from "../modals/OwnerRegisterModal";
-import type { UserRole } from "@/lib/dbSync";
+import type { HostelProperty, UserRole } from "@/lib/dbSync";
 
 interface HeroProps {
   role: UserRole;
@@ -32,6 +32,9 @@ interface HeroProps {
   openTicketsCount?: number;
   pendingRentCount?: number;
   propertyProfile: PropertyDetails;
+  properties?: HostelProperty[];
+  activePropertyId?: string;
+  onSelectProperty?: (id: string) => void;
   onOpenPropertySetup: () => void;
   pushEnabled: boolean;
   subscriberCount: number;
@@ -46,6 +49,9 @@ export default function HeroMotorSection({
   openTicketsCount = 2,
   pendingRentCount = 2,
   propertyProfile,
+  properties = [],
+  activePropertyId,
+  onSelectProperty,
   onOpenPropertySetup,
   pushEnabled,
   subscriberCount,
@@ -108,13 +114,13 @@ export default function HeroMotorSection({
           href="#"
           className={`flex items-center gap-2 px-3.5 py-1.5 rounded-full border text-xs font-semibold whitespace-nowrap transition-all ${
             motorState.isOn
-              ? "bg-[#fef3c7] border-[#f59e0b]/45 text-[#1c1b18] shadow-sm"
-              : "bg-[#ffffff] border-[rgba(28,27,24,0.1)] text-[#1c1b18] shadow-[0_2px_8px_rgba(28,27,24,0.04)] hover:border-[rgba(28,27,24,0.2)]"
+              ? "bg-[var(--gold-bg)] border-[#f59e0b]/45 text-[var(--ink-primary)] shadow-sm"
+              : "bg-[var(--surface)] border-[var(--border-hairline)] text-[var(--ink-primary)] shadow-[var(--shadow-card)] hover:border-[var(--ink-muted)]"
           }`}
         >
           <span
             className={`w-2 h-2 rounded-full ${
-              motorState.isOn ? "bg-[#d95338] animate-ping" : "bg-[#7d947e]"
+              motorState.isOn ? "bg-[var(--accent-terracotta)] animate-ping" : "bg-[var(--accent-sage)]"
             }`}
           />
           <span>पानी: {motorState.isOn ? "मोटर चालू है" : "बंद है"}</span>
@@ -122,7 +128,7 @@ export default function HeroMotorSection({
 
         <a
           href="#complaints"
-          className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-[rgba(28,27,24,0.1)] bg-[#ffffff] hover:border-[#f59e0b]/50 text-xs font-semibold text-[#1c1b18] shadow-[0_2px_8px_rgba(28,27,24,0.04)] whitespace-nowrap transition-all"
+          className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-[var(--border-hairline)] bg-[var(--surface)] hover:border-[#f59e0b]/50 text-xs font-semibold text-[var(--ink-primary)] shadow-[var(--shadow-card)] whitespace-nowrap transition-all"
         >
           <Wrench className="w-3.5 h-3.5 text-[#f59e0b]" />
           <span>{openTicketsCount} शिकायत बाकी</span>
@@ -130,9 +136,9 @@ export default function HeroMotorSection({
 
         <a
           href="#rent"
-          className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-[rgba(28,27,24,0.1)] bg-[#ffffff] hover:border-[#7d947e]/60 text-xs font-semibold text-[#1c1b18] shadow-[0_2px_8px_rgba(28,27,24,0.04)] whitespace-nowrap transition-all"
+          className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-[var(--border-hairline)] bg-[var(--surface)] hover:border-[var(--accent-sage)]/60 text-xs font-semibold text-[var(--ink-primary)] shadow-[var(--shadow-card)] whitespace-nowrap transition-all"
         >
-          <IndianRupee className="w-3.5 h-3.5 text-[#7d947e]" />
+          <IndianRupee className="w-3.5 h-3.5 text-[var(--accent-sage)]" />
           <span>{pendingRentCount} किराया बाकी</span>
         </a>
 
@@ -140,8 +146,8 @@ export default function HeroMotorSection({
           onClick={onEnablePush}
           className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border text-xs font-bold whitespace-nowrap transition-all ${
             pushEnabled
-              ? "bg-[#eef3ee] border-[#7d947e]/45 text-[#3f5841]"
-              : "bg-[#d95338] border-[#d95338] text-white shadow-[0_4px_14px_rgba(217,83,56,0.25)] hover:bg-[#c4452b]"
+              ? "bg-[var(--sage-bg)] border-[var(--accent-sage)]/45 text-[var(--sage-ink)]"
+              : "bg-[var(--accent-terracotta)] border-[var(--accent-terracotta)] text-white shadow-[0_4px_14px_rgba(217,83,56,0.25)] hover:bg-[var(--accent-terracotta-hover)]"
           }`}
         >
           <Bell className="w-3.5 h-3.5" />
@@ -156,7 +162,7 @@ export default function HeroMotorSection({
       {/* Main Hero Header */}
       <div className="flex flex-col items-center text-center mb-8">
         {role === "admin" && (
-          <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-[#fef3c7] border border-[#f59e0b]/40 text-[#92400e] text-[11px] font-mono font-bold uppercase tracking-wider mb-4">
+          <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-[var(--gold-bg)] border border-[#f59e0b]/40 text-[var(--gold-ink)] text-[11px] font-mono font-bold uppercase tracking-wider mb-4">
             <ShieldCheck className="w-3.5 h-3.5" /> Owner / Admin Account
           </div>
         )}
@@ -165,33 +171,52 @@ export default function HeroMotorSection({
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5 }}
-          className="text-3xl sm:text-5xl font-extrabold tracking-tight text-[#1c1b18] leading-[1.15]"
+          className="text-3xl sm:text-5xl font-extrabold tracking-tight text-[var(--ink-primary)] leading-[1.15]"
         >
           घर और हॉस्टल का{" "}
-          <span className="text-[#d95338]">
+          <span className="text-[var(--accent-terracotta)]">
             स्मार्ट ऐप।
           </span>
         </motion.h1>
-        <p className="text-sm sm:text-base text-[#6e6a61] max-w-lg mx-auto mt-3">
+        <p className="text-sm sm:text-base text-[var(--ink-muted)] max-w-lg mx-auto mt-3">
           पानी की मोटर अलर्ट, किराया-बिजली बिल रिमाइंडर और शिकायत — सब एक ही जगह, बिना बार-बार कॉल किए।
         </p>
 
         {/* Property Summary Pill */}
-        <div className="mt-4 inline-flex flex-wrap items-center justify-center gap-2 px-4 py-2 rounded-2xl border border-[rgba(28,27,24,0.1)] bg-[#ffffff] shadow-[0_4px_16px_rgba(28,27,24,0.05)] text-xs">
-          <span className="flex items-center gap-1.5 font-bold text-[#1c1b18]">
-            <Building2 className="w-3.5 h-3.5 text-[#d95338]" />
-            {propertyProfile.propertyName}
+        <div className="mt-4 inline-flex flex-wrap items-center justify-center gap-2 px-4 py-2 rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface)] shadow-[var(--shadow-card)] text-xs">
+          <span className="flex items-center gap-1.5 font-bold text-[var(--ink-primary)]">
+            <Building2 className="w-3.5 h-3.5 text-[var(--accent-terracotta)]" />
+            {properties.length > 1 && onSelectProperty ? (
+              <select
+                value={activePropertyId || properties[0]?.id}
+                onChange={(e) => onSelectProperty(e.target.value)}
+                aria-label="Select Hostel or House"
+                className="bg-transparent font-bold text-[var(--ink-primary)] focus:outline-none cursor-pointer pr-1"
+              >
+                {properties.map((p) => (
+                  <option
+                    key={p.id}
+                    value={p.id}
+                    className="bg-[var(--surface)] text-[var(--ink-primary)]"
+                  >
+                    {p.propertyName}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              propertyProfile.propertyName
+            )}
           </span>
-          <span className="text-[#6e6a61]/50">•</span>
-          <span className="text-[#486149] font-semibold">{propertyProfile.houseType}</span>
-          <span className="text-[#6e6a61]/50 hidden sm:inline">•</span>
-          <span className="text-[#6e6a61] hidden sm:inline">
+          <span className="text-[var(--ink-muted)]">•</span>
+          <span className="text-[var(--sage-ink)] font-semibold">{propertyProfile.houseType}</span>
+          <span className="text-[var(--ink-muted)] hidden sm:inline">•</span>
+          <span className="text-[var(--ink-muted)] hidden sm:inline">
             💧 {propertyProfile.waterTiming}
           </span>
           {canManage && (
             <button
               onClick={onOpenPropertySetup}
-              className="ml-1 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#fef3c7] hover:bg-[#fde047]/70 text-[11px] font-bold text-[#92400e] border border-[#f59e0b]/30 transition-colors"
+              className="ml-1 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[var(--gold-bg)] hover:opacity-90 text-[11px] font-bold text-[var(--gold-ink)] border border-[#f59e0b]/35 transition-colors"
             >
               <Pencil className="w-3 h-3" /> Edit Info
             </button>
@@ -204,21 +229,21 @@ export default function HeroMotorSection({
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.55, delay: 0.1 }}
-        className="relative rounded-3xl border border-[rgba(28,27,24,0.1)] bg-[#ffffff] p-6 sm:p-10 shadow-[0_4px_16px_rgba(28,27,24,0.05)] overflow-hidden"
+        className="relative rounded-3xl border border-[var(--border-hairline)] bg-[var(--surface)] p-6 sm:p-10 shadow-[var(--shadow-card)] overflow-hidden transition-colors duration-300"
       >
         <div
           className={`pointer-events-none absolute -top-24 -left-24 w-72 h-72 rounded-full blur-[110px] transition-colors duration-700 ${
-            motorState.isOn ? "bg-[#fef3c7]/90" : "bg-[#f2efe9]"
+            motorState.isOn ? "bg-[#f59e0b]/20" : "bg-[var(--surface-subtle)]"
           }`}
         />
-        <div className="pointer-events-none absolute -bottom-24 -right-24 w-72 h-72 rounded-full bg-[#7d947e]/15 blur-[110px]" />
+        <div className="pointer-events-none absolute -bottom-24 -right-24 w-72 h-72 rounded-full bg-[var(--accent-sage)]/15 blur-[110px]" />
 
         <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
           {/* Left: 3D Water Orb */}
           <div className="lg:col-span-6 flex flex-col items-center justify-center relative">
             <div
               className={`absolute w-64 h-64 sm:w-72 sm:h-72 rounded-full border border-dashed transition-colors duration-500 animate-spin-slow pointer-events-none ${
-                motorState.isOn ? "border-[#f59e0b]/60" : "border-[rgba(28,27,24,0.14)]"
+                motorState.isOn ? "border-[#f59e0b]/60" : "border-[var(--border-hairline)]"
               }`}
             />
 
@@ -227,13 +252,13 @@ export default function HeroMotorSection({
             <div
               className={`mt-2 inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-[11px] font-mono font-bold uppercase tracking-widest border transition-all ${
                 motorState.isOn
-                  ? "bg-[#fef3c7] border-[#f59e0b]/45 text-[#92400e] shadow-sm"
-                  : "bg-[#f2efe9] border-[rgba(28,27,24,0.1)] text-[#6e6a61]"
+                  ? "bg-[var(--gold-bg)] border-[#f59e0b]/45 text-[var(--gold-ink)] shadow-sm"
+                  : "bg-[var(--surface-subtle)] border-[var(--border-hairline)] text-[var(--ink-muted)]"
               }`}
             >
               <span
                 className={`w-2 h-2 rounded-full ${
-                  motorState.isOn ? "bg-[#d95338] animate-ping" : "bg-[#6e6a61]/60"
+                  motorState.isOn ? "bg-[var(--accent-terracotta)] animate-ping" : "bg-[var(--ink-muted)]"
                 }`}
               />
               {motorState.isOn ? "मोटर चालू है 💧" : "मोटर बंद है"}
@@ -243,14 +268,14 @@ export default function HeroMotorSection({
           {/* Right: Simple Controls */}
           <div className="lg:col-span-6 flex flex-col items-center lg:items-start text-center lg:text-left gap-5">
             <div>
-              <div className="inline-flex items-center gap-1.5 text-xs font-mono uppercase tracking-wider text-[#d95338] font-bold mb-1">
+              <div className="inline-flex items-center gap-1.5 text-xs font-mono uppercase tracking-wider text-[var(--accent-terracotta)] font-bold mb-1">
                 💧 पानी की मोटर
               </div>
-              <div className="text-5xl sm:text-6xl font-black font-mono tracking-tight text-[#1c1b18]">
+              <div className="text-5xl sm:text-6xl font-black font-mono tracking-tight text-[var(--ink-primary)]">
                 {formatTimer(elapsedSecs)}
               </div>
-              <div className="text-xs text-[#6e6a61] flex items-center justify-center lg:justify-start gap-1.5 mt-1.5">
-                <Clock className="w-3.5 h-3.5 text-[#6e6a61]" />
+              <div className="text-xs text-[var(--ink-muted)] flex items-center justify-center lg:justify-start gap-1.5 mt-1.5">
+                <Clock className="w-3.5 h-3.5 text-[var(--ink-muted)]" />
                 {motorState.isOn
                   ? `${motorState.autoOffMinutes} मिनट बाद अपने आप बंद होगी`
                   : canManage
@@ -266,8 +291,8 @@ export default function HeroMotorSection({
                 onClick={handlePowerClick}
                 className={`w-full sm:w-auto min-w-[260px] px-7 py-4 rounded-2xl font-extrabold text-sm tracking-wide flex items-center justify-center gap-3 transition-all duration-300 ${
                   motorState.isOn
-                    ? "bg-[#1c1b18] hover:bg-[#312f2a] text-white shadow-[0_6px_20px_rgba(28,27,24,0.2)]"
-                    : "bg-[#d95338] hover:bg-[#c4452b] text-white shadow-[0_4px_14px_rgba(217,83,56,0.25)]"
+                    ? "bg-[var(--ink-primary)] text-[var(--surface)] shadow-md"
+                    : "bg-[var(--accent-terracotta)] hover:bg-[var(--accent-terracotta-hover)] text-white shadow-[0_4px_14px_rgba(217,83,56,0.25)]"
                 }`}
               >
                 <Power className="w-5 h-5 stroke-[2.5]" />
@@ -277,12 +302,12 @@ export default function HeroMotorSection({
               <div
                 className={`w-full px-5 py-3.5 rounded-2xl border text-left ${
                   motorState.isOn
-                    ? "bg-[#fef3c7] border-[#f59e0b]/45 text-[#1c1b18]"
-                    : "bg-[#f2efe9] border-[rgba(28,27,24,0.1)] text-[#1c1b18]"
+                    ? "bg-[var(--gold-bg)] border-[#f59e0b]/45 text-[var(--ink-primary)]"
+                    : "bg-[var(--surface-subtle)] border-[var(--border-hairline)] text-[var(--ink-primary)]"
                 }`}
               >
                 <div className="text-xs font-extrabold flex items-center gap-1.5">
-                  <Droplet className="w-4 h-4 text-[#d95338]" />
+                  <Droplet className="w-4 h-4 text-[var(--accent-terracotta)]" />
                   {motorState.isOn
                     ? "पानी आ रहा है — जल्दी बाल्टी / टंकी भर लें!"
                     : `पानी आने का समय: ${propertyProfile.waterTiming}`}
@@ -293,15 +318,15 @@ export default function HeroMotorSection({
             {/* Auto-off Presets (Admin only) */}
             {canManage && !motorState.isOn && (
               <div className="flex flex-wrap items-center justify-center lg:justify-start gap-2">
-                <span className="text-xs font-mono text-[#6e6a61]">ऑटो-बंद टाइम:</span>
+                <span className="text-xs font-mono text-[var(--ink-muted)]">ऑटो-बंद टाइम:</span>
                 {[15, 30, 45, 60].map((mins) => (
                   <button
                     key={mins}
                     onClick={() => setSelectedMins(mins)}
                     className={`px-3 py-1 rounded-full text-xs font-mono font-bold border transition-all ${
                       selectedMins === mins
-                        ? "bg-[#fde047] text-[#1c1b18] border-[#f59e0b]/50 shadow-sm"
-                        : "border-[rgba(28,27,24,0.1)] bg-[#f2efe9] text-[#6e6a61] hover:text-[#1c1b18]"
+                        ? "bg-[var(--gold-bright)] text-[#1c1b18] border-[#f59e0b]/50 shadow-sm"
+                        : "border-[var(--border-hairline)] bg-[var(--surface-subtle)] text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
                     }`}
                   >
                     {mins}m
@@ -311,19 +336,19 @@ export default function HeroMotorSection({
             )}
 
             {/* Tank Full Panic Card */}
-            <div className="w-full p-3.5 rounded-2xl border border-[#f59e0b]/35 bg-[#fef3c7]/65 flex items-center justify-between gap-3 text-left">
+            <div className="w-full p-3.5 rounded-2xl border border-[#f59e0b]/35 bg-[var(--gold-bg)] flex items-center justify-between gap-3 text-left">
               <div>
-                <div className="text-xs font-bold text-[#1c1b18] flex items-center gap-1.5">
-                  <AlertTriangle className="w-3.5 h-3.5 text-[#d95338]" /> टंकी भर गई?
+                <div className="text-xs font-bold text-[var(--ink-primary)] flex items-center gap-1.5">
+                  <AlertTriangle className="w-3.5 h-3.5 text-[var(--accent-terracotta)]" /> टंकी भर गई?
                 </div>
-                <div className="text-[11px] text-[#6e6a61]">
+                <div className="text-[11px] text-[var(--ink-muted)]">
                   Owner को तुरंत अलार्म भेजें ताकि मोटर बंद हो
                 </div>
               </div>
               <motion.button
                 whileTap={{ scale: 0.92 }}
                 onClick={handleTankAlertClick}
-                className="px-4 py-2 rounded-xl bg-[#d95338] hover:bg-[#c4452b] text-white text-xs font-extrabold shadow-[0_4px_14px_rgba(217,83,56,0.25)] transition-all whitespace-nowrap"
+                className="px-4 py-2 rounded-xl bg-[var(--accent-terracotta)] hover:bg-[var(--accent-terracotta-hover)] text-white text-xs font-extrabold shadow-[0_4px_14px_rgba(217,83,56,0.25)] transition-all whitespace-nowrap"
               >
                 टंकी फुल है 🚨
               </motion.button>

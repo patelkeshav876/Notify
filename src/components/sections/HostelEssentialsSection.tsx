@@ -1,14 +1,24 @@
 "use client";
 
-import React, { useState } from "react";
-import { motion } from "framer-motion";
+import React, { useState, useEffect } from "react";
 import { AceternityCard } from "../ui/AceternityCard";
-import { Utensils, DoorOpen, PhoneCall, Pencil, Plus, Check, X } from "lucide-react";
-import type { EmergencyContact, LeaveRequest, MessMenu, UserRole } from "@/lib/dbSync";
+import { Utensils, DoorOpen, PhoneCall, Pencil, Plus, Check, X, Clock } from "lucide-react";
+import {
+  normalizeMessMenu,
+  type EmergencyContact,
+  type LeaveRequest,
+  type MessMenu,
+  type UserRole,
+} from "@/lib/dbSync";
+import {
+  MessFacilityFields,
+  type MessFacilityConfig,
+} from "../modals/OwnerRegisterModal";
 
 interface HostelEssentialsProps {
   role: UserRole;
   currentUserName?: string;
+  hasFoodFacility: boolean;
   messMenu: MessMenu;
   emergencyContacts: EmergencyContact[];
   leaveRequests: LeaveRequest[];
@@ -21,6 +31,7 @@ interface HostelEssentialsProps {
 export default function HostelEssentialsSection({
   role,
   currentUserName,
+  hasFoodFacility,
   messMenu,
   emergencyContacts,
   leaveRequests,
@@ -29,10 +40,29 @@ export default function HostelEssentialsSection({
   onAddLeaveRequest,
   onApproveLeave,
 }: HostelEssentialsProps) {
+  const normalized = normalizeMessMenu(messMenu);
+
   const [isEditingMenu, setIsEditingMenu] = useState(false);
-  const [breakfast, setBreakfast] = useState(messMenu.breakfast);
-  const [lunch, setLunch] = useState(messMenu.lunch);
-  const [dinner, setDinner] = useState(messMenu.dinner);
+  const [menuForm, setMenuForm] = useState<MessFacilityConfig>({
+    breakfast: normalized.meals!.breakfast,
+    lunch: normalized.meals!.lunch,
+    snacks: normalized.meals!.snacks,
+    dinner: normalized.meals!.dinner,
+    foodCharges: normalized.foodCharges || 0,
+    chargesNote: normalized.chargesNote || "",
+  });
+
+  useEffect(() => {
+    const next = normalizeMessMenu(messMenu);
+    setMenuForm({
+      breakfast: next.meals!.breakfast,
+      lunch: next.meals!.lunch,
+      snacks: next.meals!.snacks,
+      dinner: next.meals!.dinner,
+      foodCharges: next.foodCharges || 0,
+      chargesNote: next.chargesNote || "",
+    });
+  }, [messMenu]);
 
   const [isEditingContacts, setIsEditingContacts] = useState(false);
   const [contactsForm, setContactsForm] = useState<EmergencyContact[]>(emergencyContacts);
@@ -48,7 +78,21 @@ export default function HostelEssentialsSection({
 
   const handleMenuSave = (e: React.FormEvent) => {
     e.preventDefault();
-    onSaveMessMenu({ breakfast, lunch, dinner });
+    if (!hasFoodFacility) return;
+    onSaveMessMenu({
+      breakfast: menuForm.breakfast.menu,
+      lunch: menuForm.lunch.menu,
+      snacks: menuForm.snacks.menu,
+      dinner: menuForm.dinner.menu,
+      foodCharges: menuForm.foodCharges,
+      chargesNote: menuForm.chargesNote,
+      meals: {
+        breakfast: menuForm.breakfast,
+        lunch: menuForm.lunch,
+        snacks: menuForm.snacks,
+        dinner: menuForm.dinner,
+      },
+    });
     setIsEditingMenu(false);
   };
 
@@ -67,84 +111,142 @@ export default function HostelEssentialsSection({
     setIsLeaveModalOpen(false);
   };
 
+  const mealItems = [
+    {
+      key: "breakfast",
+      label: "🌅 नाश्ता (Breakfast)",
+      colorClass: "text-[var(--gold-ink)]",
+      slot: normalized.meals!.breakfast,
+    },
+    {
+      key: "lunch",
+      label: "☀️ दोपहर (Lunch)",
+      colorClass: "text-[var(--sage-ink)]",
+      slot: normalized.meals!.lunch,
+    },
+    {
+      key: "snacks",
+      label: "☕ शाम का नाश्ता (Evening Snacks)",
+      colorClass: "text-[var(--gold-ink)]",
+      slot: normalized.meals!.snacks,
+    },
+    {
+      key: "dinner",
+      label: "🌙 रात (Dinner)",
+      colorClass: "text-[var(--accent-terracotta)]",
+      slot: normalized.meals!.dinner,
+    },
+  ].filter((m) => m.slot.available && m.slot.menu.trim().length > 0);
+
   return (
     <section id="hostel-life" className="py-16 px-3 sm:px-4 max-w-5xl mx-auto">
       <div className="mb-8">
-        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-[#7d947e]/40 bg-[#eef3ee] text-[#3f5841] text-[11px] font-mono font-bold uppercase tracking-wider mb-2.5">
-          🍲 हॉस्टल की रोज़मर्रा सुविधाएं
+        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-[var(--accent-sage)]/40 bg-[var(--sage-bg)] text-[var(--sage-ink)] text-[11px] font-mono font-bold uppercase tracking-wider mb-2.5">
+          {hasFoodFacility ? "🍲 हॉस्टल की रोज़मर्रा सुविधाएं" : "🏠 हॉस्टल गेट पास और हेल्पलाइन"}
         </div>
-        <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-[#1c1b18]">
-          खाने का मेन्यू, छुट्टी और ज़रूरी नंबर।
+        <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-[var(--ink-primary)]">
+          {hasFoodFacility
+            ? "खाने का मेन्यू, छुट्टी और ज़रूरी नंबर।"
+            : "छुट्टी, लेट एंट्री और ज़रूरी नंबर।"}
         </h2>
-        <p className="text-xs sm:text-sm text-[#6e6a61] mt-1">
-          आज खाने में क्या है, लेट एंट्री/छुट्टी की जानकारी और इमरजेंसी नंबर — सब एक साथ।
+        <p className="text-xs sm:text-sm text-[var(--ink-muted)] mt-1">
+          {hasFoodFacility
+            ? "आज खाने में क्या है, लेट एंट्री/छुट्टी की जानकारी और इमरजेंसी नंबर — सब एक साथ।"
+            : "लेट एंट्री/छुट्टी की जानकारी और इमरजेंसी नंबर — सब एक साथ।"}
         </p>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        {/* 1. Mess / Food Menu */}
-        <AceternityCard glowColor="rgba(245, 158, 11, 0.08)">
-          <div>
-            <div className="flex items-center justify-between mb-4">
-              <div className="flex items-center gap-2">
-                <div className="w-9 h-9 rounded-2xl bg-[#fef3c7] border border-[#f59e0b]/40 flex items-center justify-center text-[#92400e]">
-                  <Utensils className="w-4 h-4" />
+      <div
+        className={`grid grid-cols-1 ${
+          hasFoodFacility ? "lg:grid-cols-3" : "lg:grid-cols-2"
+        } gap-4`}
+      >
+        {/* 1. Conditional Mess / Food Menu (ONLY visible when property enables food facility) */}
+        {hasFoodFacility && (
+          <AceternityCard glowColor="rgba(245, 158, 11, 0.08)">
+            <div>
+              <div className="flex items-center justify-between mb-4">
+                <div className="flex items-center gap-2">
+                  <div className="w-9 h-9 rounded-2xl bg-[var(--gold-bg)] border border-[#f59e0b]/40 flex items-center justify-center text-[var(--gold-ink)]">
+                    <Utensils className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-extrabold text-[var(--ink-primary)]">
+                      आज का मेन्यू
+                    </h3>
+                    <p className="text-[11px] text-[var(--ink-muted)]">Mess / Khana</p>
+                  </div>
                 </div>
-                <div>
-                  <h3 className="text-sm font-extrabold text-[#1c1b18]">आज का मेन्यू</h3>
-                  <p className="text-[11px] text-[#6e6a61]">Mess / Khana</p>
-                </div>
+                {isAdmin && (
+                  <button
+                    onClick={() => setIsEditingMenu(true)}
+                    className="p-2 rounded-full bg-[var(--surface-subtle)] hover:bg-[var(--gold-bg)] text-[var(--gold-ink)] border border-[var(--border-hairline)]"
+                    title="मेन्यू बदलें"
+                  >
+                    <Pencil className="w-3.5 h-3.5" />
+                  </button>
+                )}
               </div>
-              {isAdmin && (
-                <button
-                  onClick={() => {
-                    setBreakfast(messMenu.breakfast);
-                    setLunch(messMenu.lunch);
-                    setDinner(messMenu.dinner);
-                    setIsEditingMenu(true);
-                  }}
-                  className="p-2 rounded-full bg-[#f2efe9] hover:bg-[#fef3c7] text-[#92400e] border border-[rgba(28,27,24,0.08)]"
-                  title="मेन्यू बदलें"
-                >
-                  <Pencil className="w-3.5 h-3.5" />
-                </button>
+
+              {(normalized.foodCharges || 0) > 0 || normalized.chargesNote ? (
+                <div className="mb-3 px-3 py-2 rounded-xl bg-[var(--gold-bg)] border border-[#f59e0b]/35 text-[11px] font-bold text-[var(--gold-ink)] flex items-center justify-between gap-2">
+                  <span>🍽️ Mess Charge</span>
+                  <span className="font-mono">
+                    {(normalized.foodCharges || 0) > 0
+                      ? `₹${normalized.foodCharges!.toLocaleString("en-IN")}/month`
+                      : ""}
+                    {normalized.chargesNote
+                      ? `${(normalized.foodCharges || 0) > 0 ? " • " : ""}${normalized.chargesNote}`
+                      : ""}
+                  </span>
+                </div>
+              ) : null}
+
+              {mealItems.length > 0 ? (
+                <div className="space-y-2.5 text-xs">
+                  {mealItems.map((m) => (
+                    <div
+                      key={m.key}
+                      className="p-3 rounded-2xl bg-[var(--surface-subtle)] border border-[var(--border-hairline)]"
+                    >
+                      <div className="flex items-center justify-between gap-2 mb-0.5">
+                        <span className={`text-[10px] font-mono font-bold ${m.colorClass}`}>
+                          {m.label}
+                        </span>
+                        {m.slot.timing && (
+                          <span className="inline-flex items-center gap-1 text-[10px] font-mono text-[var(--ink-muted)]">
+                            <Clock className="w-2.5 h-2.5" /> {m.slot.timing}
+                          </span>
+                        )}
+                      </div>
+                      <span className="text-[var(--ink-primary)] font-semibold">
+                        {m.slot.menu}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="p-4 rounded-2xl bg-[var(--surface-subtle)] border border-[var(--border-hairline)] text-xs text-[var(--ink-muted)] text-center">
+                  मेन्यू अपडेट किया जा रहा है।
+                </div>
               )}
             </div>
-
-            <div className="space-y-2.5 text-xs">
-              <div className="p-3 rounded-2xl bg-[#f2efe9] border border-[rgba(28,27,24,0.08)]">
-                <span className="text-[10px] font-mono font-bold text-[#92400e] block mb-0.5">
-                  🌅 नाश्ता (Breakfast)
-                </span>
-                <span className="text-[#1c1b18] font-semibold">{messMenu.breakfast}</span>
-              </div>
-              <div className="p-3 rounded-2xl bg-[#f2efe9] border border-[rgba(28,27,24,0.08)]">
-                <span className="text-[10px] font-mono font-bold text-[#3f5841] block mb-0.5">
-                  ☀️ दोपहर (Lunch)
-                </span>
-                <span className="text-[#1c1b18] font-semibold">{messMenu.lunch}</span>
-              </div>
-              <div className="p-3 rounded-2xl bg-[#f2efe9] border border-[rgba(28,27,24,0.08)]">
-                <span className="text-[10px] font-mono font-bold text-[#d95338] block mb-0.5">
-                  🌙 रात (Dinner)
-                </span>
-                <span className="text-[#1c1b18] font-semibold">{messMenu.dinner}</span>
-              </div>
-            </div>
-          </div>
-        </AceternityCard>
+          </AceternityCard>
+        )}
 
         {/* 2. Leave / Late Entry Pass */}
         <AceternityCard glowColor="rgba(125, 148, 126, 0.1)">
           <div>
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center gap-2">
-                <div className="w-9 h-9 rounded-2xl bg-[#eef3ee] border border-[#7d947e]/40 flex items-center justify-center text-[#3f5841]">
+                <div className="w-9 h-9 rounded-2xl bg-[var(--sage-bg)] border border-[var(--accent-sage)]/40 flex items-center justify-center text-[var(--sage-ink)]">
                   <DoorOpen className="w-4 h-4" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-extrabold text-[#1c1b18]">छुट्टी / लेट एंट्री</h3>
-                  <p className="text-[11px] text-[#6e6a61]">Gate Pass</p>
+                  <h3 className="text-sm font-extrabold text-[var(--ink-primary)]">
+                    छुट्टी / लेट एंट्री
+                  </h3>
+                  <p className="text-[11px] text-[var(--ink-muted)]">Gate Pass</p>
                 </div>
               </div>
               <button
@@ -152,39 +254,39 @@ export default function HostelEssentialsSection({
                   if (currentUserName) setStudentName(currentUserName);
                   setIsLeaveModalOpen(true);
                 }}
-                className="px-3 py-1.5 rounded-full bg-[#d95338] hover:bg-[#c4452b] text-white text-[11px] font-extrabold flex items-center gap-1 shadow-[0_4px_14px_rgba(217,83,56,0.25)]"
+                className="px-3 py-1.5 rounded-full bg-[var(--accent-terracotta)] hover:bg-[var(--accent-terracotta-hover)] text-white text-[11px] font-extrabold flex items-center gap-1 shadow-[0_4px_14px_rgba(217,83,56,0.25)]"
               >
                 <Plus className="w-3 h-3 stroke-[2.5]" /> रिक्वेस्ट
               </button>
             </div>
 
-            <div className="space-y-2.5 max-h-[250px] overflow-y-auto pr-1">
+            <div className="space-y-2.5 max-h-[260px] overflow-y-auto pr-1">
               {leaveRequests.slice(0, 4).map((lr) => (
                 <div
                   key={lr.id}
-                  className="p-3 rounded-2xl bg-[#f2efe9] border border-[rgba(28,27,24,0.08)] text-xs"
+                  className="p-3 rounded-2xl bg-[var(--surface-subtle)] border border-[var(--border-hairline)] text-xs"
                 >
                   <div className="flex items-center justify-between mb-1">
-                    <span className="font-bold text-[#1c1b18]">
+                    <span className="font-bold text-[var(--ink-primary)]">
                       {lr.studentName} ({lr.room})
                     </span>
                     <span
                       className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded-full border ${
                         lr.status === "Approved"
-                          ? "bg-[#eef3ee] text-[#3f5841] border-[#7d947e]/45"
-                          : "bg-[#fef3c7] text-[#92400e] border-[#f59e0b]/40"
+                          ? "bg-[var(--sage-bg)] text-[var(--sage-ink)] border-[var(--accent-sage)]/45"
+                          : "bg-[var(--gold-bg)] text-[var(--gold-ink)] border-[#f59e0b]/40"
                       }`}
                     >
                       {lr.status === "Approved" ? "Approved ✓" : "Pending"}
                     </span>
                   </div>
-                  <p className="text-[11px] text-[#6e6a61]">
+                  <p className="text-[11px] text-[var(--ink-muted)]">
                     {lr.leaveType}: {lr.reason} ({lr.returnTime})
                   </p>
                   {isAdmin && lr.status !== "Approved" && (
                     <button
                       onClick={() => onApproveLeave(lr.id)}
-                      className="mt-2 px-3 py-1 rounded-full bg-[#7d947e] hover:bg-[#677d68] text-white text-[10px] font-extrabold flex items-center gap-1"
+                      className="mt-2 px-3 py-1 rounded-full bg-[var(--accent-sage)] hover:opacity-90 text-white text-[10px] font-extrabold flex items-center gap-1"
                     >
                       <Check className="w-3 h-3" /> Approve करें
                     </button>
@@ -200,12 +302,14 @@ export default function HostelEssentialsSection({
           <div>
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center gap-2">
-                <div className="w-9 h-9 rounded-2xl bg-[#d95338]/12 border border-[#d95338]/30 flex items-center justify-center text-[#d95338]">
+                <div className="w-9 h-9 rounded-2xl bg-[var(--danger-bg)] border border-[var(--accent-terracotta)]/30 flex items-center justify-center text-[var(--accent-terracotta)]">
                   <PhoneCall className="w-4 h-4" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-extrabold text-[#1c1b18]">ज़रूरी नंबर</h3>
-                  <p className="text-[11px] text-[#6e6a61]">1-Tap Call</p>
+                  <h3 className="text-sm font-extrabold text-[var(--ink-primary)]">
+                    ज़रूरी नंबर
+                  </h3>
+                  <p className="text-[11px] text-[var(--ink-muted)]">1-Tap Call</p>
                 </div>
               </div>
               {isAdmin && (
@@ -214,7 +318,7 @@ export default function HostelEssentialsSection({
                     setContactsForm(emergencyContacts);
                     setIsEditingContacts(true);
                   }}
-                  className="p-2 rounded-full bg-[#f2efe9] hover:bg-[#fef3c7] text-[#d95338] border border-[rgba(28,27,24,0.08)]"
+                  className="p-2 rounded-full bg-[var(--surface-subtle)] hover:bg-[var(--gold-bg)] text-[var(--accent-terracotta)] border border-[var(--border-hairline)]"
                   title="नंबर बदलें"
                 >
                   <Pencil className="w-3.5 h-3.5" />
@@ -227,10 +331,10 @@ export default function HostelEssentialsSection({
                 <a
                   key={c.label}
                   href={`tel:${c.phone}`}
-                  className="flex items-center justify-between p-2.5 rounded-2xl bg-[#f2efe9] hover:bg-[#e8e3da] border border-[rgba(28,27,24,0.08)] transition-colors"
+                  className="flex items-center justify-between p-2.5 rounded-2xl bg-[var(--surface-subtle)] hover:bg-[var(--surface-hover)] border border-[var(--border-hairline)] transition-colors"
                 >
-                  <span className="font-bold text-[#1c1b18]">{c.label}</span>
-                  <span className="font-mono text-[11px] font-bold text-[#d95338]">
+                  <span className="font-bold text-[var(--ink-primary)]">{c.label}</span>
+                  <span className="font-mono text-[11px] font-bold text-[var(--accent-terracotta)]">
                     📞 {c.phone}
                   </span>
                 </a>
@@ -240,83 +344,59 @@ export default function HostelEssentialsSection({
         </AceternityCard>
       </div>
 
-      {/* Edit Mess Menu Modal */}
-      {isEditingMenu && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#1c1b18]/35 backdrop-blur-sm">
-          <motion.div
-            initial={{ opacity: 0, scale: 0.94 }}
-            animate={{ opacity: 1, scale: 1 }}
-            className="w-full max-w-sm bg-[#ffffff] border border-[rgba(28,27,24,0.1)] rounded-3xl p-6 shadow-[0_16px_48px_rgba(28,27,24,0.14)]"
-          >
+      {/* Edit Mess Menu Modal (only reachable when hasFoodFacility is true) */}
+      {hasFoodFacility && isEditingMenu && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[var(--surface-scrim)] backdrop-blur-sm">
+          <div className="w-full max-w-lg bg-[var(--surface)] border border-[var(--border-hairline)] rounded-3xl p-6 shadow-[var(--shadow-modal)] max-h-[90vh] overflow-y-auto text-[var(--ink-primary)]">
             <div className="flex items-center justify-between mb-4">
-              <h3 className="text-base font-extrabold text-[#1c1b18]">आज का मेन्यू बदलें</h3>
+              <h3 className="text-base font-extrabold text-[var(--ink-primary)]">
+                आज का मेन्यू बदलें
+              </h3>
               <button
                 onClick={() => setIsEditingMenu(false)}
-                className="w-7 h-7 rounded-full bg-[#f2efe9] text-[#6e6a61] hover:text-[#1c1b18] flex items-center justify-center"
+                className="w-7 h-7 rounded-full bg-[var(--surface-subtle)] text-[var(--ink-muted)] hover:text-[var(--ink-primary)] flex items-center justify-center"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
             <form onSubmit={handleMenuSave} className="space-y-3.5">
-              <div>
-                <label className="text-[11px] font-mono font-bold text-[#92400e] block mb-1">
-                  नाश्ता (Breakfast)
-                </label>
-                <input
-                  type="text"
-                  value={breakfast}
-                  onChange={(e) => setBreakfast(e.target.value)}
-                  className="w-full px-3.5 py-2 editorial-input text-xs"
-                />
+              <MessFacilityFields
+                hasFoodFacility={true}
+                onChangeHasFood={() => {}}
+                messConfig={menuForm}
+                onChangeMessConfig={setMenuForm}
+              />
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => setIsEditingMenu(false)}
+                  className="flex-1 py-2.5 rounded-full border border-[var(--border-input)] bg-[var(--surface-subtle)] text-xs font-semibold text-[var(--ink-muted)]"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="flex-1 py-2.5 rounded-full bg-[var(--accent-terracotta)] hover:bg-[var(--accent-terracotta-hover)] text-white text-xs font-extrabold shadow-[0_4px_14px_rgba(217,83,56,0.25)]"
+                >
+                  मेन्यू सेव करें ✓
+                </button>
               </div>
-              <div>
-                <label className="text-[11px] font-mono font-bold text-[#3f5841] block mb-1">
-                  दोपहर (Lunch)
-                </label>
-                <input
-                  type="text"
-                  value={lunch}
-                  onChange={(e) => setLunch(e.target.value)}
-                  className="w-full px-3.5 py-2 editorial-input text-xs"
-                />
-              </div>
-              <div>
-                <label className="text-[11px] font-mono font-bold text-[#d95338] block mb-1">
-                  रात (Dinner)
-                </label>
-                <input
-                  type="text"
-                  value={dinner}
-                  onChange={(e) => setDinner(e.target.value)}
-                  className="w-full px-3.5 py-2 editorial-input text-xs"
-                />
-              </div>
-              <button
-                type="submit"
-                className="w-full py-2.5 rounded-full bg-[#d95338] hover:bg-[#c4452b] text-white text-xs font-extrabold shadow-[0_4px_14px_rgba(217,83,56,0.25)]"
-              >
-                मेन्यू सेव करें ✓
-              </button>
             </form>
-          </motion.div>
+          </div>
         </div>
       )}
 
       {/* Leave / Late Entry Modal */}
       {isLeaveModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#1c1b18]/35 backdrop-blur-sm">
-          <motion.div
-            initial={{ opacity: 0, scale: 0.94 }}
-            animate={{ opacity: 1, scale: 1 }}
-            className="w-full max-w-sm bg-[#ffffff] border border-[rgba(28,27,24,0.1)] rounded-3xl p-6 shadow-[0_16px_48px_rgba(28,27,24,0.14)]"
-          >
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[var(--surface-scrim)] backdrop-blur-sm">
+          <div className="w-full max-w-sm bg-[var(--surface)] border border-[var(--border-hairline)] rounded-3xl p-6 shadow-[var(--shadow-modal)] text-[var(--ink-primary)]">
             <div className="flex items-center justify-between mb-4">
-              <h3 className="text-base font-extrabold text-[#1c1b18]">
+              <h3 className="text-base font-extrabold text-[var(--ink-primary)]">
                 छुट्टी / लेट एंट्री रिक्वेस्ट
               </h3>
               <button
                 onClick={() => setIsLeaveModalOpen(false)}
-                className="w-7 h-7 rounded-full bg-[#f2efe9] text-[#6e6a61] hover:text-[#1c1b18] flex items-center justify-center"
+                className="w-7 h-7 rounded-full bg-[var(--surface-subtle)] text-[var(--ink-muted)] hover:text-[var(--ink-primary)] flex items-center justify-center"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -364,28 +444,26 @@ export default function HostelEssentialsSection({
               />
               <button
                 type="submit"
-                className="w-full py-2.5 rounded-full bg-[#d95338] hover:bg-[#c4452b] text-white text-xs font-extrabold shadow-[0_4px_14px_rgba(217,83,56,0.25)]"
+                className="w-full py-2.5 rounded-full bg-[var(--accent-terracotta)] hover:bg-[var(--accent-terracotta-hover)] text-white text-xs font-extrabold shadow-[0_4px_14px_rgba(217,83,56,0.25)]"
               >
                 Owner को भेजें ✓
               </button>
             </form>
-          </motion.div>
+          </div>
         </div>
       )}
 
       {/* Edit Emergency Contacts Modal */}
       {isEditingContacts && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#1c1b18]/35 backdrop-blur-sm">
-          <motion.div
-            initial={{ opacity: 0, scale: 0.94 }}
-            animate={{ opacity: 1, scale: 1 }}
-            className="w-full max-w-sm bg-[#ffffff] border border-[rgba(28,27,24,0.1)] rounded-3xl p-6 shadow-[0_16px_48px_rgba(28,27,24,0.14)]"
-          >
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[var(--surface-scrim)] backdrop-blur-sm">
+          <div className="w-full max-w-sm bg-[var(--surface)] border border-[var(--border-hairline)] rounded-3xl p-6 shadow-[var(--shadow-modal)] text-[var(--ink-primary)]">
             <div className="flex items-center justify-between mb-4">
-              <h3 className="text-base font-extrabold text-[#1c1b18]">इमरजेंसी नंबर बदलें</h3>
+              <h3 className="text-base font-extrabold text-[var(--ink-primary)]">
+                इमरजेंसी नंबर बदलें
+              </h3>
               <button
                 onClick={() => setIsEditingContacts(false)}
-                className="w-7 h-7 rounded-full bg-[#f2efe9] text-[#6e6a61] hover:text-[#1c1b18] flex items-center justify-center"
+                className="w-7 h-7 rounded-full bg-[var(--surface-subtle)] text-[var(--ink-muted)] hover:text-[var(--ink-primary)] flex items-center justify-center"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -400,7 +478,7 @@ export default function HostelEssentialsSection({
             >
               {contactsForm.map((c, idx) => (
                 <div key={c.label}>
-                  <label className="text-[11px] font-mono font-semibold text-[#6e6a61] block mb-1">
+                  <label className="text-[11px] font-mono font-semibold text-[var(--ink-muted)] block mb-1">
                     {c.label}
                   </label>
                   <input
@@ -417,12 +495,12 @@ export default function HostelEssentialsSection({
               ))}
               <button
                 type="submit"
-                className="w-full py-2.5 rounded-full bg-[#d95338] hover:bg-[#c4452b] text-white text-xs font-extrabold shadow-[0_4px_14px_rgba(217,83,56,0.25)] mt-2"
+                className="w-full py-2.5 rounded-full bg-[var(--accent-terracotta)] hover:bg-[var(--accent-terracotta-hover)] text-white text-xs font-extrabold shadow-[0_4px_14px_rgba(217,83,56,0.25)] mt-2"
               >
                 नंबर सेव करें ✓
               </button>
             </form>
-          </motion.div>
+          </div>
         </div>
       )}
     </section>

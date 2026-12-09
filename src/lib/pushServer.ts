@@ -313,6 +313,15 @@ export interface PropertyProfile {
   waterTiming: string;
   upiOrPaymentNote: string;
   houseRules: string;
+  hasFoodFacility?: boolean;
+  messConfig?: {
+    breakfast?: { menu: string; timing: string; available: boolean };
+    lunch?: { menu: string; timing: string; available: boolean };
+    snacks?: { menu: string; timing: string; available: boolean };
+    dinner?: { menu: string; timing: string; available: boolean };
+    foodCharges?: number;
+    chargesNote?: string;
+  };
 }
 
 const DEFAULT_PROPERTY: PropertyProfile = {
@@ -322,6 +331,7 @@ const DEFAULT_PROPERTY: PropertyProfile = {
   waterTiming: "7:00 AM & 6:30 PM Daily",
   upiOrPaymentNote: "owner@upi",
   houseRules: "Main gate closes 10:30 PM • Keep common areas clean",
+  hasFoodFacility: true,
 };
 
 export function getPropertyProfile(): PropertyProfile {

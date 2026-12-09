@@ -12,6 +12,7 @@ create table if not exists properties (
   water_timing text not null default 'Subah 7:00 AM & Shaam 6:30 PM',
   upi_or_payment_note text default 'owner@upi',
   house_rules text default 'Main gate raat 10:30 PM band hoga • Safai rakhein',
+  has_food_facility boolean not null default false,
   motor_is_on boolean not null default false,
   motor_started_at timestamptz,
   motor_auto_off_minutes int not null default 30,
@@ -65,6 +66,8 @@ create table if not exists complaints (
   photo_url text default '',
   status text not null default 'Open',
   owner_note text default '',
+  deleted_at timestamptz default null,
+  deleted_by text default null,
   created_at timestamptz default now()
 );
 
@@ -86,7 +89,10 @@ create table if not exists mess_menu (
   property_id text primary key default 'default-property',
   breakfast text default 'Aloo Paratha + Dahi + Chai',
   lunch text default 'Dal Tadka + Chawal + 4 Roti + Sabzi',
+  snacks text default 'Samosa / Chai + Biscuits',
   dinner text default 'Paneer Butter Masala + Roti + Salad',
+  food_charges int default 0,
+  mess_config jsonb,
   emergency_contacts jsonb,
   updated_at timestamptz default now()
 );
@@ -111,8 +117,20 @@ create table if not exists notices (
   title text not null,
   message text not null,
   priority text not null default 'General',
+  deleted_at timestamptz default null,
+  deleted_by text default null,
   posted_at timestamptz default now()
 );
+
+-- Safe Migrations for existing databases
+alter table properties add column if not exists has_food_facility boolean not null default false;
+alter table complaints add column if not exists deleted_at timestamptz default null;
+alter table complaints add column if not exists deleted_by text default null;
+alter table notices add column if not exists deleted_at timestamptz default null;
+alter table notices add column if not exists deleted_by text default null;
+alter table mess_menu add column if not exists snacks text default '';
+alter table mess_menu add column if not exists food_charges int default 0;
+alter table mess_menu add column if not exists mess_config jsonb;
 
 -- 7. Push Subscriptions
 create table if not exists push_subscriptions (
@@ -172,7 +190,7 @@ create policy "Public read/upload documents bucket" on storage.objects
 for all using (bucket_id = 'documents') with check (bucket_id = 'documents');
 
 -- Seed Default Property
-insert into properties (id, property_name, house_type, water_source, water_timing, upi_or_payment_note, house_rules)
+insert into properties (id, property_name, house_type, water_source, water_timing, upi_or_payment_note, house_rules, has_food_facility)
 values (
   'default-property',
   'Shanti Niwas & Hostel',
@@ -180,8 +198,9 @@ values (
   'Shared Borewell + Overhead Tank',
   'Subah 7:00 AM & Shaam 6:30 PM',
   'owner@upi',
-  'Main gate raat 10:30 PM band hoga • Safai rakhein'
-) on conflict (id) do nothing;
+  'Main gate raat 10:30 PM band hoga • Safai rakhein',
+  true
+) on conflict (id) do update set has_food_facility = excluded.has_food_facility;
 
 -- Seed 3 Role Accounts (Developer, Admin/Owner, Resident)
 insert into app_users (id, name, email, phone, password, role, property_id, room)

@@ -34,7 +34,7 @@ export function AceternityCard({
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
       className={cn(
-        "group relative rounded-3xl border border-[rgba(28,27,24,0.1)] bg-[#ffffff] p-5 sm:p-6 transition-all duration-300 hover:border-[rgba(28,27,24,0.18)] hover:-translate-y-0.5 shadow-[0_4px_16px_rgba(28,27,24,0.05)]",
+        "group relative rounded-3xl border border-[var(--border-hairline)] bg-[var(--surface)] text-[var(--ink-primary)] p-5 sm:p-6 transition-all duration-300 hover:border-[var(--accent-terracotta)]/35 hover:-translate-y-0.5 shadow-[var(--shadow-card)]",
         className
       )}
     >

@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import { motion } from "framer-motion";
 import { AceternityCard } from "../ui/AceternityCard";
 import { formatDate } from "@/lib/utils";
-import { Megaphone, Plus, Bell } from "lucide-react";
+import { Megaphone, Plus, Bell, Trash2, X } from "lucide-react";
 import type { UserRole } from "@/lib/dbSync";
 
 export interface Notice {
@@ -19,13 +19,25 @@ interface NoticeProps {
   notices: Notice[];
   role: UserRole;
   onAddNotice: (title: string, message: string, priority: Notice["priority"]) => void;
+  onDeleteNotice?: (id: string) => Promise<{ ok: boolean; error?: string }>;
 }
 
-export default function NoticeTickerSection({ notices, role, onAddNotice }: NoticeProps) {
+export default function NoticeTickerSection({
+  notices,
+  role,
+  onAddNotice,
+  onDeleteNotice,
+}: NoticeProps) {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [title, setTitle] = useState("");
   const [message, setMessage] = useState("");
   const [priority, setPriority] = useState<Notice["priority"]>("General");
+
+  const [deleteTarget, setDeleteTarget] = useState<Notice | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
+
+  const isAdmin = role === "admin" || role === "developer";
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -36,27 +48,40 @@ export default function NoticeTickerSection({ notices, role, onAddNotice }: Noti
     setIsModalOpen(false);
   };
 
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget || !onDeleteNotice || !isAdmin) return;
+    setDeleteError("");
+    setDeleting(true);
+    const res = await onDeleteNotice(deleteTarget.id);
+    setDeleting(false);
+    if (res.ok) {
+      setDeleteTarget(null);
+    } else {
+      setDeleteError(res.error || "Failed to delete notice.");
+    }
+  };
+
   return (
     <section id="notices" className="py-16 px-3 sm:px-4 max-w-5xl mx-auto">
       <div className="flex flex-col sm:flex-row items-start sm:items-end justify-between gap-4 mb-8">
         <div>
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-[#f59e0b]/40 bg-[#fef3c7] text-[#92400e] text-[11px] font-mono font-bold uppercase tracking-wider mb-2.5">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-[#f59e0b]/40 bg-[var(--gold-bg)] text-[var(--gold-ink)] text-[11px] font-mono font-bold uppercase tracking-wider mb-2.5">
             <Megaphone className="w-3.5 h-3.5" /> सभी के लिए सूचना
           </div>
-          <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-[#1c1b18]">
+          <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-[var(--ink-primary)]">
             ज़रूरी सूचना (Notices)।
           </h2>
-          <p className="text-xs sm:text-sm text-[#6e6a61] mt-1">
+          <p className="text-xs sm:text-sm text-[var(--ink-muted)] mt-1">
             टंकी सफाई, गेट टाइमिंग या बिल्डिंग की ज़रूरी जानकारी सबको एक साथ भेजें।
           </p>
         </div>
 
-        {(role === "admin" || role === "developer") && (
+        {isAdmin && (
           <motion.button
             whileHover={{ scale: 1.03 }}
             whileTap={{ scale: 0.95 }}
             onClick={() => setIsModalOpen(true)}
-            className="px-5 py-2.5 rounded-full bg-[#d95338] hover:bg-[#c4452b] text-white text-xs sm:text-sm font-extrabold flex items-center gap-2 shadow-[0_4px_14px_rgba(217,83,56,0.25)] transition-all"
+            className="px-5 py-2.5 rounded-full bg-[var(--accent-terracotta)] hover:bg-[var(--accent-terracotta-hover)] text-white text-xs sm:text-sm font-extrabold flex items-center gap-2 shadow-[0_4px_14px_rgba(217,83,56,0.25)] transition-all"
           >
             <Plus className="w-4 h-4 stroke-[2.5]" /> नई सूचना भेजें
           </motion.button>
@@ -75,28 +100,44 @@ export default function NoticeTickerSection({ notices, role, onAddNotice }: Noti
           >
             <div>
               <div className="flex items-center justify-between gap-2 mb-3">
-                <h3 className="text-base font-extrabold text-[#1c1b18] flex items-center gap-2">
-                  <div className="w-7 h-7 rounded-full bg-[#fef3c7] border border-[#f59e0b]/35 flex items-center justify-center">
-                    <Bell className="w-3.5 h-3.5 text-[#d95338]" />
+                <h3 className="text-base font-extrabold text-[var(--ink-primary)] flex items-center gap-2">
+                  <div className="w-7 h-7 rounded-full bg-[var(--gold-bg)] border border-[#f59e0b]/35 flex items-center justify-center shrink-0">
+                    <Bell className="w-3.5 h-3.5 text-[var(--accent-terracotta)]" />
                   </div>
-                  {n.title}
+                  <span>{n.title}</span>
                 </h3>
-                <span
-                  className={`text-[10px] font-mono font-bold px-2.5 py-1 rounded-full border whitespace-nowrap ${
-                    n.priority === "Important"
-                      ? "bg-[#fef3c7] text-[#92400e] border-[#f59e0b]/45"
-                      : "bg-[#f2efe9] text-[#6e6a61] border-[rgba(28,27,24,0.1)]"
-                  }`}
-                >
-                  {n.priority}
-                </span>
+                <div className="flex items-center gap-1.5">
+                  <span
+                    className={`text-[10px] font-mono font-bold px-2.5 py-1 rounded-full border whitespace-nowrap ${
+                      n.priority === "Important"
+                        ? "bg-[var(--gold-bg)] text-[var(--gold-ink)] border-[#f59e0b]/45"
+                        : "bg-[var(--surface-subtle)] text-[var(--ink-muted)] border-[var(--border-hairline)]"
+                    }`}
+                  >
+                    {n.priority}
+                  </span>
+                  {isAdmin && onDeleteNotice && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setDeleteError("");
+                        setDeleteTarget(n);
+                      }}
+                      title="Delete notice"
+                      aria-label="Delete notice"
+                      className="p-1.5 rounded-full bg-[var(--surface-subtle)] hover:bg-[var(--danger-bg)] text-[var(--ink-muted)] hover:text-[var(--accent-terracotta)] border border-[var(--border-hairline)] transition-colors"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
               </div>
-              <p className="text-xs sm:text-sm text-[#1c1b18]/85 leading-relaxed mb-4">
+              <p className="text-xs sm:text-sm text-[var(--ink-primary)]/90 leading-relaxed mb-4">
                 {n.message}
               </p>
             </div>
             <div
-              className="text-[11px] font-mono text-[#6e6a61] pt-3 border-t border-[rgba(28,27,24,0.08)]"
+              className="text-[11px] font-mono text-[var(--ink-muted)] pt-3 border-t border-[var(--border-hairline)]"
               suppressHydrationWarning
             >
               Posted {formatDate(n.postedAt)}
@@ -105,19 +146,20 @@ export default function NoticeTickerSection({ notices, role, onAddNotice }: Noti
         ))}
       </div>
 
+      {/* Add Notice Modal */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#1c1b18]/35 backdrop-blur-sm">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[var(--surface-scrim)] backdrop-blur-sm">
           <motion.div
             initial={{ opacity: 0, scale: 0.94 }}
             animate={{ opacity: 1, scale: 1 }}
-            className="w-full max-w-sm bg-[#ffffff] border border-[rgba(28,27,24,0.1)] rounded-3xl p-6 shadow-[0_16px_48px_rgba(28,27,24,0.14)]"
+            className="w-full max-w-sm bg-[var(--surface)] border border-[var(--border-hairline)] rounded-3xl p-6 shadow-[var(--shadow-modal)] text-[var(--ink-primary)]"
           >
-            <h3 className="text-base font-extrabold text-[#1c1b18] mb-4">
+            <h3 className="text-base font-extrabold text-[var(--ink-primary)] mb-4">
               Post Community Notice
             </h3>
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
-                <label className="text-[11px] font-mono font-semibold text-[#6e6a61] block mb-1.5">
+                <label className="text-[11px] font-mono font-semibold text-[var(--ink-muted)] block mb-1.5">
                   TITLE
                 </label>
                 <input
@@ -131,12 +173,12 @@ export default function NoticeTickerSection({ notices, role, onAddNotice }: Noti
               </div>
 
               <div>
-                <label className="text-[11px] font-mono font-semibold text-[#6e6a61] block mb-1.5">
+                <label className="text-[11px] font-mono font-semibold text-[var(--ink-muted)] block mb-1.5">
                   PRIORITY
                 </label>
                 <select
                   value={priority}
-                  onChange={(e) => setPriority(e.target.value as any)}
+                  onChange={(e) => setPriority(e.target.value as Notice["priority"])}
                   className="w-full px-3.5 py-2.5 editorial-input text-xs"
                 >
                   <option value="General">General</option>
@@ -145,7 +187,7 @@ export default function NoticeTickerSection({ notices, role, onAddNotice }: Noti
               </div>
 
               <div>
-                <label className="text-[11px] font-mono font-semibold text-[#6e6a61] block mb-1.5">
+                <label className="text-[11px] font-mono font-semibold text-[var(--ink-muted)] block mb-1.5">
                   MESSAGE
                 </label>
                 <textarea
@@ -162,18 +204,88 @@ export default function NoticeTickerSection({ notices, role, onAddNotice }: Noti
                 <button
                   type="button"
                   onClick={() => setIsModalOpen(false)}
-                  className="flex-1 py-2.5 rounded-full border border-[rgba(28,27,24,0.12)] bg-[#f2efe9] text-xs font-semibold text-[#6e6a61] hover:text-[#1c1b18]"
+                  className="flex-1 py-2.5 rounded-full border border-[var(--border-input)] bg-[var(--surface-subtle)] text-xs font-semibold text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="flex-1 py-2.5 rounded-full bg-[#d95338] hover:bg-[#c4452b] text-white text-xs font-extrabold shadow-[0_4px_14px_rgba(217,83,56,0.25)]"
+                  className="flex-1 py-2.5 rounded-full bg-[var(--accent-terracotta)] hover:bg-[var(--accent-terracotta-hover)] text-white text-xs font-extrabold shadow-[0_4px_14px_rgba(217,83,56,0.25)]"
                 >
                   Broadcast
                 </button>
               </div>
             </form>
+          </motion.div>
+        </div>
+      )}
+
+      {/* Delete Notice Confirmation Dialog (Admin / Developer only) */}
+      {isAdmin && deleteTarget && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[var(--surface-scrim)] backdrop-blur-sm">
+          <motion.div
+            initial={{ opacity: 0, scale: 0.94 }}
+            animate={{ opacity: 1, scale: 1 }}
+            role="dialog"
+            aria-modal="true"
+            className="w-full max-w-sm bg-[var(--surface)] border border-[var(--border-hairline)] rounded-3xl p-6 shadow-[var(--shadow-modal)] text-[var(--ink-primary)]"
+          >
+            <div className="flex items-start justify-between gap-2 mb-3">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-2xl bg-[var(--danger-bg)] border border-[var(--accent-terracotta)]/30 flex items-center justify-center text-[var(--danger-ink)]">
+                  <Trash2 className="w-4 h-4" />
+                </div>
+                <div>
+                  <h3 className="text-base font-extrabold text-[var(--ink-primary)]">
+                    Delete Notice?
+                  </h3>
+                  <p className="text-[11px] text-[var(--ink-muted)]">
+                    Are you sure you want to delete this notice?
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setDeleteTarget(null)}
+                className="w-7 h-7 rounded-full bg-[var(--surface-subtle)] text-[var(--ink-muted)] flex items-center justify-center"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-3 rounded-2xl bg-[var(--surface-subtle)] border border-[var(--border-hairline)] text-xs mb-4">
+              <div className="font-bold text-[var(--ink-primary)] mb-0.5">
+                {deleteTarget.title}
+              </div>
+              <div className="text-[var(--ink-muted)] line-clamp-2">
+                {deleteTarget.message}
+              </div>
+            </div>
+
+            {deleteError && (
+              <div className="mb-3 p-2.5 rounded-xl bg-[var(--danger-bg)] border border-[var(--accent-terracotta)]/35 text-xs font-semibold text-[var(--danger-ink)]">
+                {deleteError}
+              </div>
+            )}
+
+            <div className="flex gap-2.5">
+              <button
+                type="button"
+                disabled={deleting}
+                onClick={() => setDeleteTarget(null)}
+                className="flex-1 py-2.5 rounded-full border border-[var(--border-input)] bg-[var(--surface-subtle)] text-xs font-bold text-[var(--ink-primary)]"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={deleting}
+                onClick={handleConfirmDelete}
+                className="flex-1 py-2.5 rounded-full bg-[var(--accent-terracotta)] hover:bg-[var(--accent-terracotta-hover)] disabled:opacity-60 text-white text-xs font-extrabold shadow-[0_4px_14px_rgba(217,83,56,0.25)]"
+              >
+                {deleting ? "Deleting..." : "Yes, Delete"}
+              </button>
+            </div>
           </motion.div>
         </div>
       )}

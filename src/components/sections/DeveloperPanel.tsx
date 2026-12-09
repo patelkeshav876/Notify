@@ -3,9 +3,14 @@
 import React, { useState } from "react";
 import { motion } from "framer-motion";
 import { AceternityCard } from "../ui/AceternityCard";
-import { Building2, UserPlus, Shield, Plus, CheckCircle2 } from "lucide-react";
+import { Building2, UserPlus, Shield, Plus, CheckCircle2, Utensils } from "lucide-react";
 import type { AppUser, HostelProperty } from "@/lib/dbSync";
-import type { PropertyDetails } from "../modals/OwnerRegisterModal";
+import {
+  createDefaultMessConfig,
+  MessFacilityFields,
+  type MessFacilityConfig,
+  type PropertyDetails,
+} from "../modals/OwnerRegisterModal";
 
 interface DevPanelProps {
   properties: HostelProperty[];
@@ -39,6 +44,8 @@ export default function DeveloperPanel({
   const [waterTiming, setWaterTiming] = useState("Subah 7 AM & Shaam 6 PM");
   const [upi, setUpi] = useState("owner@upi");
   const [rules, setRules] = useState("Gate raat 10:30 PM band hoga");
+  const [hasFoodFacility, setHasFoodFacility] = useState(false);
+  const [messConfig, setMessConfig] = useState<MessFacilityConfig>(createDefaultMessConfig());
 
   // Assign Admin form
   const [adminName, setAdminName] = useState("");
@@ -57,8 +64,12 @@ export default function DeveloperPanel({
       waterTiming,
       upiOrPaymentNote: upi,
       houseRules: rules,
+      hasFoodFacility,
+      messConfig: hasFoodFacility ? messConfig : undefined,
     });
     setPropName("");
+    setHasFoodFacility(false);
+    setMessConfig(createDefaultMessConfig());
     setShowHostelForm(false);
   };
 
@@ -83,16 +94,16 @@ export default function DeveloperPanel({
 
   return (
     <section className="pt-24 pb-8 px-3 sm:px-4 max-w-5xl mx-auto">
-      <div className="rounded-3xl border border-[rgba(28,27,24,0.1)] bg-[#ffffff] p-6 shadow-[0_4px_16px_rgba(28,27,24,0.05)]">
+      <div className="rounded-3xl border border-[var(--border-hairline)] bg-[var(--surface)] p-6 shadow-[var(--shadow-card)] transition-colors duration-300">
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6">
           <div>
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#fef3c7] border border-[#f59e0b]/40 text-[#92400e] text-[11px] font-mono font-bold uppercase mb-2">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--gold-bg)] border border-[#f59e0b]/40 text-[var(--gold-ink)] text-[11px] font-mono font-bold uppercase mb-2">
               <Shield className="w-3.5 h-3.5" /> Developer Control Panel
             </div>
-            <h2 className="text-2xl font-extrabold text-[#1c1b18]">
+            <h2 className="text-2xl font-extrabold text-[var(--ink-primary)]">
               हॉस्टल और Admin मैनेज करें
             </h2>
-            <p className="text-xs text-[#6e6a61] mt-0.5">
+            <p className="text-xs text-[var(--ink-muted)] mt-0.5">
               सिर्फ़ Developer नए हॉस्टल जोड़ सकता है और Owner (Admin) बना सकता है।
             </p>
           </div>
@@ -100,16 +111,16 @@ export default function DeveloperPanel({
           <div className="flex flex-wrap gap-2">
             <button
               onClick={() => setShowHostelForm(true)}
-              className="px-4 py-2 rounded-full bg-[#ffffff] border border-[rgba(28,27,24,0.14)] text-[#1c1b18] hover:bg-[#f2efe9] text-xs font-extrabold flex items-center gap-1.5 shadow-sm"
+              className="px-4 py-2 rounded-full bg-[var(--surface-subtle)] border border-[var(--border-input)] text-[var(--ink-primary)] hover:bg-[var(--surface-hover)] text-xs font-extrabold flex items-center gap-1.5 shadow-sm"
             >
-              <Plus className="w-3.5 h-3.5 text-[#d95338]" /> नया हॉस्टल जोड़ें
+              <Plus className="w-3.5 h-3.5 text-[var(--accent-terracotta)]" /> नया हॉस्टल जोड़ें
             </button>
             <button
               onClick={() => {
                 setAdminPropId(activePropertyId);
                 setShowAdminForm(true);
               }}
-              className="px-4 py-2 rounded-full bg-[#d95338] text-white hover:bg-[#c4452b] text-xs font-extrabold flex items-center gap-1.5 shadow-[0_4px_14px_rgba(217,83,56,0.25)]"
+              className="px-4 py-2 rounded-full bg-[var(--accent-terracotta)] text-white hover:bg-[var(--accent-terracotta-hover)] text-xs font-extrabold flex items-center gap-1.5 shadow-[0_4px_14px_rgba(217,83,56,0.25)]"
             >
               <UserPlus className="w-3.5 h-3.5" /> Admin (Owner) बनाएं
             </button>
@@ -124,37 +135,57 @@ export default function DeveloperPanel({
             return (
               <AceternityCard
                 key={p.id}
-                className={isActive ? "border-[#d95338] ring-2 ring-[#d95338]/15" : "bg-[#faf8f4]"}
+                className={
+                  isActive
+                    ? "border-[var(--accent-terracotta)] ring-2 ring-[var(--accent-terracotta)]/15"
+                    : "bg-[var(--surface-subtle)]"
+                }
               >
                 <div onClick={() => onSelectProperty(p.id)} className="cursor-pointer">
                   <div className="flex items-start justify-between gap-2 mb-2">
                     <div className="flex items-center gap-2">
-                      <Building2 className="w-4 h-4 text-[#d95338]" />
-                      <h3 className="text-sm font-extrabold text-[#1c1b18]">
+                      <Building2 className="w-4 h-4 text-[var(--accent-terracotta)]" />
+                      <h3 className="text-sm font-extrabold text-[var(--ink-primary)]">
                         {p.propertyName}
                       </h3>
                     </div>
                     {isActive && (
-                      <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-[#fef3c7] text-[#92400e] border border-[#f59e0b]/40 flex items-center gap-1">
+                      <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-[var(--gold-bg)] text-[var(--gold-ink)] border border-[#f59e0b]/40 flex items-center gap-1">
                         <CheckCircle2 className="w-3 h-3" /> Selected
                       </span>
                     )}
                   </div>
-                  <p className="text-xs text-[#486149] font-semibold mb-2">{p.houseType}</p>
-                  <p className="text-[11px] text-[#6e6a61] mb-3">
+                  <div className="flex flex-wrap items-center gap-2 mb-2">
+                    <p className="text-xs text-[var(--sage-ink)] font-semibold">{p.houseType}</p>
+                    <span
+                      className={`inline-flex items-center gap-1 text-[10px] font-mono px-2 py-0.5 rounded-full border ${
+                        p.hasFoodFacility
+                          ? "bg-[var(--sage-bg)] text-[var(--sage-ink)] border-[var(--accent-sage)]/40"
+                          : "bg-[var(--surface)] text-[var(--ink-muted)] border-[var(--border-hairline)]"
+                      }`}
+                    >
+                      <Utensils className="w-2.5 h-2.5" />
+                      {p.hasFoodFacility ? "Mess: Yes" : "Mess: No"}
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-[var(--ink-muted)] mb-3">
                     💧 {p.waterTiming}
                   </p>
 
-                  <div className="pt-2.5 border-t border-[rgba(28,27,24,0.08)] text-[11px]">
-                    <span className="text-[#6e6a61] block mb-1">Assigned Admin (Owner):</span>
+                  <div className="pt-2.5 border-t border-[var(--border-hairline)] text-[11px]">
+                    <span className="text-[var(--ink-muted)] block mb-1">
+                      Assigned Admin (Owner):
+                    </span>
                     {assignedAdmins.length > 0 ? (
                       assignedAdmins.map((a) => (
-                        <div key={a.id} className="text-[#3f5841] font-bold">
+                        <div key={a.id} className="text-[var(--sage-ink)] font-bold">
                           👑 {a.name} ({a.email})
                         </div>
                       ))
                     ) : (
-                      <span className="text-[#d95338] font-semibold">Abhi koi Admin assign nahi hai</span>
+                      <span className="text-[var(--accent-terracotta)] font-semibold">
+                        Abhi koi Admin assign nahi hai
+                      </span>
                     )}
                   </div>
                 </div>
@@ -166,18 +197,18 @@ export default function DeveloperPanel({
 
       {/* Add Hostel Modal */}
       {showHostelForm && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#1c1b18]/35 backdrop-blur-sm">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[var(--surface-scrim)] backdrop-blur-sm">
           <motion.div
             initial={{ opacity: 0, scale: 0.94 }}
             animate={{ opacity: 1, scale: 1 }}
-            className="w-full max-w-md bg-[#ffffff] border border-[rgba(28,27,24,0.1)] rounded-3xl p-6 shadow-[0_16px_48px_rgba(28,27,24,0.14)]"
+            className="w-full max-w-lg bg-[var(--surface)] border border-[var(--border-hairline)] rounded-3xl p-6 shadow-[var(--shadow-modal)] max-h-[90vh] overflow-y-auto text-[var(--ink-primary)]"
           >
-            <h3 className="text-base font-extrabold text-[#1c1b18] mb-4">
+            <h3 className="text-base font-extrabold text-[var(--ink-primary)] mb-4">
               Naya Hostel / Building Add Karein
             </h3>
             <form onSubmit={handleHostelSubmit} className="space-y-3.5">
               <div>
-                <label className="text-[11px] font-mono font-semibold text-[#6e6a61] block mb-1">
+                <label className="text-[11px] font-mono font-semibold text-[var(--ink-muted)] block mb-1">
                   HOSTEL / BUILDING KA NAAM
                 </label>
                 <input
@@ -190,7 +221,7 @@ export default function DeveloperPanel({
                 />
               </div>
               <div>
-                <label className="text-[11px] font-mono font-semibold text-[#6e6a61] block mb-1">
+                <label className="text-[11px] font-mono font-semibold text-[var(--ink-muted)] block mb-1">
                   GHAR / HOSTEL TYPE
                 </label>
                 <select
@@ -204,8 +235,17 @@ export default function DeveloperPanel({
                   <option value="Hostel + Flats (Mixed)">Hostel + Flats (Mixed)</option>
                 </select>
               </div>
+
+              {/* Conditional Food / Mess Facility */}
+              <MessFacilityFields
+                hasFoodFacility={hasFoodFacility}
+                onChangeHasFood={setHasFoodFacility}
+                messConfig={messConfig}
+                onChangeMessConfig={setMessConfig}
+              />
+
               <div>
-                <label className="text-[11px] font-mono font-semibold text-[#6e6a61] block mb-1">
+                <label className="text-[11px] font-mono font-semibold text-[var(--ink-muted)] block mb-1">
                   PAANI AANE KA TIME
                 </label>
                 <input
@@ -216,7 +256,7 @@ export default function DeveloperPanel({
                 />
               </div>
               <div>
-                <label className="text-[11px] font-mono font-semibold text-[#6e6a61] block mb-1">
+                <label className="text-[11px] font-mono font-semibold text-[var(--ink-muted)] block mb-1">
                   RENT UPI ID
                 </label>
                 <input
@@ -227,7 +267,7 @@ export default function DeveloperPanel({
                 />
               </div>
               <div>
-                <label className="text-[11px] font-mono font-semibold text-[#6e6a61] block mb-1">
+                <label className="text-[11px] font-mono font-semibold text-[var(--ink-muted)] block mb-1">
                   ZAROOORI RULES (STUDENTS KE LIYE)
                 </label>
                 <input
@@ -241,13 +281,13 @@ export default function DeveloperPanel({
                 <button
                   type="button"
                   onClick={() => setShowHostelForm(false)}
-                  className="flex-1 py-2.5 rounded-full border border-[rgba(28,27,24,0.12)] bg-[#f2efe9] text-xs font-semibold text-[#6e6a61]"
+                  className="flex-1 py-2.5 rounded-full border border-[var(--border-input)] bg-[var(--surface-subtle)] text-xs font-semibold text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="flex-1 py-2.5 rounded-full bg-[#d95338] hover:bg-[#c4452b] text-white text-xs font-extrabold shadow-[0_4px_14px_rgba(217,83,56,0.25)]"
+                  className="flex-1 py-2.5 rounded-full bg-[var(--accent-terracotta)] hover:bg-[var(--accent-terracotta-hover)] text-white text-xs font-extrabold shadow-[0_4px_14px_rgba(217,83,56,0.25)]"
                 >
                   Hostel Save Karein
                 </button>
@@ -259,18 +299,18 @@ export default function DeveloperPanel({
 
       {/* Create Admin Modal */}
       {showAdminForm && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#1c1b18]/35 backdrop-blur-sm">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[var(--surface-scrim)] backdrop-blur-sm">
           <motion.div
             initial={{ opacity: 0, scale: 0.94 }}
             animate={{ opacity: 1, scale: 1 }}
-            className="w-full max-w-md bg-[#ffffff] border border-[rgba(28,27,24,0.1)] rounded-3xl p-6 shadow-[0_16px_48px_rgba(28,27,24,0.14)]"
+            className="w-full max-w-md bg-[var(--surface)] border border-[var(--border-hairline)] rounded-3xl p-6 shadow-[var(--shadow-modal)] text-[var(--ink-primary)]"
           >
-            <h3 className="text-base font-extrabold text-[#1c1b18] mb-4">
+            <h3 className="text-base font-extrabold text-[var(--ink-primary)] mb-4">
               Naya Admin (Owner) Banayein
             </h3>
             <form onSubmit={handleAdminSubmit} className="space-y-3.5">
               <div>
-                <label className="text-[11px] font-mono font-semibold text-[#6e6a61] block mb-1">
+                <label className="text-[11px] font-mono font-semibold text-[var(--ink-muted)] block mb-1">
                   KAUNSE HOSTEL KA ADMIN HAI?
                 </label>
                 <select
@@ -286,7 +326,7 @@ export default function DeveloperPanel({
                 </select>
               </div>
               <div>
-                <label className="text-[11px] font-mono font-semibold text-[#6e6a61] block mb-1">
+                <label className="text-[11px] font-mono font-semibold text-[var(--ink-muted)] block mb-1">
                   OWNER KA NAAM
                 </label>
                 <input
@@ -300,7 +340,7 @@ export default function DeveloperPanel({
               </div>
               <div className="grid grid-cols-2 gap-2.5">
                 <div>
-                  <label className="text-[11px] font-mono font-semibold text-[#6e6a61] block mb-1">
+                  <label className="text-[11px] font-mono font-semibold text-[var(--ink-muted)] block mb-1">
                     EMAIL
                   </label>
                   <input
@@ -313,7 +353,7 @@ export default function DeveloperPanel({
                   />
                 </div>
                 <div>
-                  <label className="text-[11px] font-mono font-semibold text-[#6e6a61] block mb-1">
+                  <label className="text-[11px] font-mono font-semibold text-[var(--ink-muted)] block mb-1">
                     PHONE
                   </label>
                   <input
@@ -326,7 +366,7 @@ export default function DeveloperPanel({
                 </div>
               </div>
               <div>
-                <label className="text-[11px] font-mono font-semibold text-[#6e6a61] block mb-1">
+                <label className="text-[11px] font-mono font-semibold text-[var(--ink-muted)] block mb-1">
                   LOGIN PASSWORD
                 </label>
                 <input
@@ -342,13 +382,13 @@ export default function DeveloperPanel({
                 <button
                   type="button"
                   onClick={() => setShowAdminForm(false)}
-                  className="flex-1 py-2.5 rounded-full border border-[rgba(28,27,24,0.12)] bg-[#f2efe9] text-xs font-semibold text-[#6e6a61]"
+                  className="flex-1 py-2.5 rounded-full border border-[var(--border-input)] bg-[var(--surface-subtle)] text-xs font-semibold text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="flex-1 py-2.5 rounded-full bg-[#d95338] hover:bg-[#c4452b] text-white text-xs font-extrabold shadow-[0_4px_14px_rgba(217,83,56,0.25)]"
+                  className="flex-1 py-2.5 rounded-full bg-[var(--accent-terracotta)] hover:bg-[var(--accent-terracotta-hover)] text-white text-xs font-extrabold shadow-[0_4px_14px_rgba(217,83,56,0.25)]"
                 >
                   Admin Banayein
                 </button>

@@ -46,11 +46,11 @@ export const TracingBeam = ({
       <div className="absolute -left-4 md:-left-12 top-3 hidden sm:block">
         <motion.div
           transition={{ duration: 0.2, delay: 0.5 }}
-          className="ml-[27px] h-4 w-4 rounded-full border border-[#d95338] bg-[#ffffff] shadow-sm flex items-center justify-center"
+          className="ml-[27px] h-4 w-4 rounded-full border border-[var(--accent-terracotta)] bg-[var(--surface)] shadow-sm flex items-center justify-center"
         >
           <motion.div
             transition={{ duration: 0.2, delay: 0.5 }}
-            className="h-2 w-2 rounded-full border border-[#d95338] bg-[#d95338]"
+            className="h-2 w-2 rounded-full border border-[var(--accent-terracotta)] bg-[var(--accent-terracotta)]"
           />
         </motion.div>
         <svg
@@ -63,8 +63,8 @@ export const TracingBeam = ({
           <motion.path
             d={`M 1 0V -36 l 18 24 V ${svgHeight * 0.8} l -18 24V ${svgHeight}`}
             fill="none"
-            stroke="rgba(28, 27, 24, 0.12)"
-            strokeOpacity="0.6"
+            stroke="var(--border-hairline)"
+            strokeOpacity="0.8"
             transition={{ duration: 10 }}
           />
           <motion.path

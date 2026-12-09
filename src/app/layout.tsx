@@ -46,8 +46,15 @@ export default function RootLayout({
       className={`${nunito.variable} ${jetbrainsMono.variable}`}
       suppressHydrationWarning
     >
+      <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `try{if(localStorage.getItem('jg_theme')==='dark'){document.documentElement.classList.add('dark');}}catch(e){}`,
+          }}
+        />
+      </head>
       <body
-        className="font-sans bg-editorial-cream text-[#1c1b18] antialiased selection:bg-[#fef3c7] selection:text-[#1c1b18] min-h-screen pb-24 md:pb-12"
+        className="font-sans bg-editorial-cream text-[var(--ink-primary)] antialiased selection:bg-[var(--gold-bg)] selection:text-[var(--ink-primary)] min-h-screen pb-24 md:pb-12 transition-colors duration-300"
         suppressHydrationWarning
       >
         <SmoothScroll>

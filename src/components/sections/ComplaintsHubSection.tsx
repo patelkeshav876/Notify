@@ -5,7 +5,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { AceternityCard } from "../ui/AceternityCard";
 import { SlideTabs } from "../ui/SlideTabs";
 import { formatDate } from "@/lib/utils";
-import { Wrench, Plus, MessageSquare, Sparkles, Camera } from "lucide-react";
+import { Wrench, Plus, MessageSquare, Sparkles, Camera, Trash2, X } from "lucide-react";
 import type { UserRole } from "@/lib/dbSync";
 
 export interface Complaint {
@@ -29,6 +29,7 @@ interface ComplaintsProps {
     photoFile?: File | null
   ) => Promise<void> | void;
   onUpdateStatus: (id: string, status: Complaint["status"], note: string) => void;
+  onDeleteComplaint?: (id: string) => Promise<{ ok: boolean; error?: string }>;
 }
 
 export default function ComplaintsHubSection({
@@ -36,10 +37,14 @@ export default function ComplaintsHubSection({
   role,
   onAddComplaint,
   onUpdateStatus,
+  onDeleteComplaint,
 }: ComplaintsProps) {
   const [filter, setFilter] = useState<string>("All");
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedComplaint, setSelectedComplaint] = useState<Complaint | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<Complaint | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
 
   const [name, setName] = useState("");
   const [room, setRoom] = useState("");
@@ -48,6 +53,8 @@ export default function ComplaintsHubSection({
   const [desc, setDesc] = useState("");
   const [photoFile, setPhotoFile] = useState<File | null>(null);
   const [submitting, setSubmitting] = useState(false);
+
+  const isAdmin = role === "admin" || role === "developer";
 
   const filtered = complaints.filter((c) => {
     if (filter === "All") return true;
@@ -75,6 +82,22 @@ export default function ComplaintsHubSection({
     setIsModalOpen(false);
   };
 
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget || !onDeleteComplaint || !isAdmin) return;
+    setDeleteError("");
+    setDeleting(true);
+    const res = await onDeleteComplaint(deleteTarget.id);
+    setDeleting(false);
+    if (res.ok) {
+      if (selectedComplaint?.id === deleteTarget.id) {
+        setSelectedComplaint(null);
+      }
+      setDeleteTarget(null);
+    } else {
+      setDeleteError(res.error || "Failed to delete complaint.");
+    }
+  };
+
   const getInitials = (fullName: string) =>
     fullName
       .split(" ")
@@ -87,13 +110,13 @@ export default function ComplaintsHubSection({
     <section id="complaints" className="py-16 px-3 sm:px-4 max-w-5xl mx-auto">
       <div className="flex flex-col sm:flex-row items-start sm:items-end justify-between gap-4 mb-7">
         <div>
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-[#f59e0b]/40 bg-[#fef3c7] text-[#92400e] text-[11px] font-mono font-bold uppercase tracking-wider mb-2.5">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-[#f59e0b]/40 bg-[var(--gold-bg)] text-[var(--gold-ink)] text-[11px] font-mono font-bold uppercase tracking-wider mb-2.5">
             <Wrench className="w-3.5 h-3.5" /> शिकायत और मदद बॉक्स
           </div>
-          <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-[#1c1b18]">
+          <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-[var(--ink-primary)]">
             कोई समस्या है? यहाँ लिखें।
           </h2>
-          <p className="text-xs sm:text-sm text-[#6e6a61] mt-1">
+          <p className="text-xs sm:text-sm text-[var(--ink-muted)] mt-1">
             पानी, बिजली, Wi-Fi या खाने की शिकायत सीधा Owner को भेजें — कॉल करने की ज़रूरत नहीं।
           </p>
         </div>
@@ -102,7 +125,7 @@ export default function ComplaintsHubSection({
           whileHover={{ scale: 1.03 }}
           whileTap={{ scale: 0.95 }}
           onClick={() => setIsModalOpen(true)}
-          className="px-5 py-2.5 rounded-full bg-[#d95338] hover:bg-[#c4452b] text-white text-xs sm:text-sm font-extrabold flex items-center gap-2 shadow-[0_4px_14px_rgba(217,83,56,0.25)] transition-all"
+          className="px-5 py-2.5 rounded-full bg-[var(--accent-terracotta)] hover:bg-[var(--accent-terracotta-hover)] text-white text-xs sm:text-sm font-extrabold flex items-center gap-2 shadow-[0_4px_14px_rgba(217,83,56,0.25)] transition-all"
         >
           <Plus className="w-4 h-4 stroke-[2.5]" /> नई शिकायत लिखें
         </motion.button>
@@ -146,28 +169,45 @@ export default function ComplaintsHubSection({
               >
                 <div onClick={() => setSelectedComplaint(item)}>
                   <div className="flex items-center justify-between gap-2 mb-3.5">
-                    <span className="text-[10px] font-mono font-bold text-[#1c1b18] uppercase tracking-wider px-2.5 py-1 rounded-full bg-[#f2efe9] border border-[rgba(28,27,24,0.1)]">
+                    <span className="text-[10px] font-mono font-bold text-[var(--ink-primary)] uppercase tracking-wider px-2.5 py-1 rounded-full bg-[var(--surface-subtle)] border border-[var(--border-hairline)]">
                       {item.category}
                     </span>
-                    <span
-                      className={`text-[10px] font-mono font-bold px-2.5 py-1 rounded-full border ${
-                        item.status === "Open"
-                          ? "bg-[#d95338]/12 text-[#b83b22] border-[#d95338]/30"
-                          : item.status === "In Progress"
-                          ? "bg-[#fef3c7] text-[#92400e] border-[#f59e0b]/40"
-                          : "bg-[#eef3ee] text-[#3f5841] border-[#7d947e]/45"
-                      }`}
-                    >
-                      {item.status}
-                    </span>
+                    <div className="flex items-center gap-1.5">
+                      <span
+                        className={`text-[10px] font-mono font-bold px-2.5 py-1 rounded-full border ${
+                          item.status === "Open"
+                            ? "bg-[var(--danger-bg)] text-[var(--danger-ink)] border-[var(--accent-terracotta)]/35"
+                            : item.status === "In Progress"
+                            ? "bg-[var(--gold-bg)] text-[var(--gold-ink)] border-[#f59e0b]/40"
+                            : "bg-[var(--sage-bg)] text-[var(--sage-ink)] border-[var(--accent-sage)]/45"
+                        }`}
+                      >
+                        {item.status}
+                      </span>
+                      {isAdmin && onDeleteComplaint && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setDeleteError("");
+                            setDeleteTarget(item);
+                          }}
+                          title="Delete complaint"
+                          aria-label="Delete complaint"
+                          className="p-1.5 rounded-full bg-[var(--surface-subtle)] hover:bg-[var(--danger-bg)] text-[var(--ink-muted)] hover:text-[var(--accent-terracotta)] border border-[var(--border-hairline)] transition-colors"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
                   </div>
 
-                  <p className="text-sm font-semibold text-[#1c1b18] leading-relaxed mb-3">
+                  <p className="text-sm font-semibold text-[var(--ink-primary)] leading-relaxed mb-3">
                     {item.description}
                   </p>
 
                   {item.photoUrl && (
-                    <div className="mb-3 rounded-2xl overflow-hidden border border-[rgba(28,27,24,0.1)] bg-[#f2efe9]">
+                    <div className="mb-3 rounded-2xl overflow-hidden border border-[var(--border-hairline)] bg-[var(--surface-subtle)]">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
                         src={item.photoUrl}
@@ -178,10 +218,10 @@ export default function ComplaintsHubSection({
                   )}
 
                   {item.ownerNote && (
-                    <div className="p-3 rounded-2xl bg-[#f2efe9] border border-[rgba(28,27,24,0.08)] text-xs text-[#1c1b18] flex items-start gap-2 mb-4">
-                      <MessageSquare className="w-3.5 h-3.5 mt-0.5 flex-shrink-0 text-[#d95338]" />
+                    <div className="p-3 rounded-2xl bg-[var(--surface-subtle)] border border-[var(--border-hairline)] text-xs text-[var(--ink-primary)] flex items-start gap-2 mb-4">
+                      <MessageSquare className="w-3.5 h-3.5 mt-0.5 flex-shrink-0 text-[var(--accent-terracotta)]" />
                       <div>
-                        <span className="text-[10px] font-mono uppercase text-[#6e6a61] block">
+                        <span className="text-[10px] font-mono uppercase text-[var(--ink-muted)] block">
                           Owner Reply
                         </span>
                         <span>{item.ownerNote}</span>
@@ -190,20 +230,20 @@ export default function ComplaintsHubSection({
                   )}
                 </div>
 
-                <div className="flex items-center justify-between text-xs text-[#6e6a61] pt-3.5 border-t border-[rgba(28,27,24,0.08)]">
+                <div className="flex items-center justify-between text-xs text-[var(--ink-muted)] pt-3.5 border-t border-[var(--border-hairline)]">
                   <div className="flex items-center gap-2">
-                    <div className="w-6 h-6 rounded-full bg-[#d95338] flex items-center justify-center text-[10px] font-extrabold text-white">
+                    <div className="w-6 h-6 rounded-full bg-[var(--accent-terracotta)] flex items-center justify-center text-[10px] font-extrabold text-white">
                       {getInitials(item.tenantName)}
                     </div>
                     <div className="leading-tight">
-                      <span className="text-[#1c1b18] font-bold block text-[11px]">
+                      <span className="text-[var(--ink-primary)] font-bold block text-[11px]">
                         {item.tenantName}
                       </span>
-                      <span className="text-[10px] text-[#6e6a61]">{item.room}</span>
+                      <span className="text-[10px] text-[var(--ink-muted)]">{item.room}</span>
                     </div>
                   </div>
                   <span
-                    className="font-mono text-[11px] text-[#6e6a61]"
+                    className="font-mono text-[11px] text-[var(--ink-muted)]"
                     suppressHydrationWarning
                   >
                     {formatDate(item.createdAt)}
@@ -217,18 +257,18 @@ export default function ComplaintsHubSection({
 
       {/* New Complaint Modal */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#1c1b18]/35 backdrop-blur-sm">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[var(--surface-scrim)] backdrop-blur-sm">
           <motion.div
             initial={{ opacity: 0, scale: 0.94, y: 10 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            className="w-full max-w-md bg-[#ffffff] border border-[rgba(28,27,24,0.1)] rounded-3xl p-6 shadow-[0_16px_48px_rgba(28,27,24,0.14)]"
+            className="w-full max-w-md bg-[var(--surface)] border border-[var(--border-hairline)] rounded-3xl p-6 shadow-[var(--shadow-modal)] text-[var(--ink-primary)]"
           >
-            <h3 className="text-lg font-extrabold text-[#1c1b18] mb-4 flex items-center gap-2">
-              <Sparkles className="w-5 h-5 text-[#d95338]" /> Drop a Maintenance Ticket
+            <h3 className="text-lg font-extrabold text-[var(--ink-primary)] mb-4 flex items-center gap-2">
+              <Sparkles className="w-5 h-5 text-[var(--accent-terracotta)]" /> Drop a Maintenance Ticket
             </h3>
             <form onSubmit={handleCreate} className="space-y-4">
               <div>
-                <label className="text-xs font-mono font-semibold text-[#6e6a61] block mb-1.5">
+                <label className="text-xs font-mono font-semibold text-[var(--ink-muted)] block mb-1.5">
                   YOUR NAME
                 </label>
                 <input
@@ -242,7 +282,7 @@ export default function ComplaintsHubSection({
               </div>
 
               <div>
-                <label className="text-xs font-mono font-semibold text-[#6e6a61] block mb-1.5">
+                <label className="text-xs font-mono font-semibold text-[var(--ink-muted)] block mb-1.5">
                   ROOM / BED / FLAT
                 </label>
                 <input
@@ -257,7 +297,7 @@ export default function ComplaintsHubSection({
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-xs font-mono font-semibold text-[#6e6a61] block mb-1.5">
+                  <label className="text-xs font-mono font-semibold text-[var(--ink-muted)] block mb-1.5">
                     CATEGORY
                   </label>
                   <select
@@ -275,12 +315,12 @@ export default function ComplaintsHubSection({
                 </div>
 
                 <div>
-                  <label className="text-xs font-mono font-semibold text-[#6e6a61] block mb-1.5">
+                  <label className="text-xs font-mono font-semibold text-[var(--ink-muted)] block mb-1.5">
                     URGENCY
                   </label>
                   <select
                     value={priority}
-                    onChange={(e) => setPriority(e.target.value as any)}
+                    onChange={(e) => setPriority(e.target.value as Complaint["priority"])}
                     className="w-full px-3 py-2.5 editorial-input text-xs"
                   >
                     <option value="Normal">Normal</option>
@@ -291,7 +331,7 @@ export default function ComplaintsHubSection({
               </div>
 
               <div>
-                <label className="text-xs font-mono font-semibold text-[#6e6a61] block mb-1.5">
+                <label className="text-xs font-mono font-semibold text-[var(--ink-muted)] block mb-1.5">
                   समस्या लिखें (Problem Details)
                 </label>
                 <textarea
@@ -304,8 +344,8 @@ export default function ComplaintsHubSection({
                 />
               </div>
 
-              <label className="flex items-center justify-center gap-2 border border-dashed border-[rgba(28,27,24,0.2)] hover:border-[#d95338] rounded-xl p-3 text-xs text-[#6e6a61] bg-[#f2efe9] cursor-pointer transition-colors">
-                <Camera className="w-4 h-4 text-[#d95338]" />
+              <label className="flex items-center justify-center gap-2 border border-dashed border-[var(--border-input)] hover:border-[var(--accent-terracotta)] rounded-xl p-3 text-xs text-[var(--ink-muted)] bg-[var(--surface-subtle)] cursor-pointer transition-colors">
+                <Camera className="w-4 h-4 text-[var(--accent-terracotta)]" />
                 <span>
                   {photoFile ? `Photo: ${photoFile.name}` : "समस्या की फ़ोटो लगाएं (Optional)"}
                 </span>
@@ -321,14 +361,14 @@ export default function ComplaintsHubSection({
                 <button
                   type="button"
                   onClick={() => setIsModalOpen(false)}
-                  className="flex-1 py-2.5 rounded-full border border-[rgba(28,27,24,0.12)] bg-[#f2efe9] text-xs font-semibold text-[#6e6a61] hover:text-[#1c1b18]"
+                  className="flex-1 py-2.5 rounded-full border border-[var(--border-input)] bg-[var(--surface-subtle)] text-xs font-semibold text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="flex-1 py-2.5 rounded-full bg-[#d95338] hover:bg-[#c4452b] text-white text-xs font-extrabold shadow-[0_4px_14px_rgba(217,83,56,0.25)] transition-colors"
+                  className="flex-1 py-2.5 rounded-full bg-[var(--accent-terracotta)] hover:bg-[var(--accent-terracotta-hover)] text-white text-xs font-extrabold shadow-[0_4px_14px_rgba(217,83,56,0.25)] transition-colors"
                 >
                   {submitting ? "भेजा जा रहा है..." : "शिकायत भेजें ✓"}
                 </button>
@@ -340,30 +380,45 @@ export default function ComplaintsHubSection({
 
       {/* Ticket Details & Resolution Modal */}
       {selectedComplaint && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#1c1b18]/35 backdrop-blur-sm">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[var(--surface-scrim)] backdrop-blur-sm">
           <motion.div
             initial={{ opacity: 0, scale: 0.94 }}
             animate={{ opacity: 1, scale: 1 }}
-            className="w-full max-w-md bg-[#ffffff] border border-[rgba(28,27,24,0.1)] rounded-3xl p-6 shadow-[0_16px_48px_rgba(28,27,24,0.14)]"
+            className="w-full max-w-md bg-[var(--surface)] border border-[var(--border-hairline)] rounded-3xl p-6 shadow-[var(--shadow-modal)] text-[var(--ink-primary)]"
           >
             <div className="flex items-center justify-between mb-4">
-              <span className="text-xs font-mono font-bold text-[#d95338] uppercase">
+              <span className="text-xs font-mono font-bold text-[var(--accent-terracotta)] uppercase">
                 {selectedComplaint.category}
               </span>
-              <button
-                onClick={() => setSelectedComplaint(null)}
-                className="w-7 h-7 rounded-full bg-[#f2efe9] text-[#6e6a61] hover:text-[#1c1b18] text-xs flex items-center justify-center"
-              >
-                ✕
-              </button>
+              <div className="flex items-center gap-1.5">
+                {isAdmin && onDeleteComplaint && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDeleteError("");
+                      setDeleteTarget(selectedComplaint);
+                    }}
+                    className="w-7 h-7 rounded-full bg-[var(--danger-bg)] text-[var(--danger-ink)] hover:opacity-80 flex items-center justify-center"
+                    title="Delete complaint"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                )}
+                <button
+                  onClick={() => setSelectedComplaint(null)}
+                  className="w-7 h-7 rounded-full bg-[var(--surface-subtle)] text-[var(--ink-muted)] hover:text-[var(--ink-primary)] text-xs flex items-center justify-center"
+                >
+                  ✕
+                </button>
+              </div>
             </div>
 
-            <p className="text-sm text-[#1c1b18] mb-4 bg-[#f2efe9] p-4 rounded-2xl border border-[rgba(28,27,24,0.08)]">
+            <p className="text-sm text-[var(--ink-primary)] mb-4 bg-[var(--surface-subtle)] p-4 rounded-2xl border border-[var(--border-hairline)]">
               {selectedComplaint.description}
             </p>
 
             {selectedComplaint.photoUrl && (
-              <div className="mb-4 rounded-2xl overflow-hidden border border-[rgba(28,27,24,0.1)] bg-[#f2efe9]">
+              <div className="mb-4 rounded-2xl overflow-hidden border border-[var(--border-hairline)] bg-[var(--surface-subtle)]">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={selectedComplaint.photoUrl}
@@ -373,9 +428,9 @@ export default function ComplaintsHubSection({
               </div>
             )}
 
-            {role === "admin" || role === "developer" ? (
-              <div className="space-y-3 pt-3 border-t border-[rgba(28,27,24,0.08)]">
-                <label className="text-[11px] font-mono uppercase text-[#6e6a61] block">
+            {isAdmin ? (
+              <div className="space-y-3 pt-3 border-t border-[var(--border-hairline)]">
+                <label className="text-[11px] font-mono uppercase text-[var(--ink-muted)] block">
                   शिकायत का Status बदलें
                 </label>
                 <div className="flex gap-2">
@@ -392,8 +447,8 @@ export default function ComplaintsHubSection({
                       }
                       className={`flex-1 py-2 rounded-full text-xs font-bold border transition-all ${
                         selectedComplaint.status === st
-                          ? "bg-[#d95338] text-white border-[#d95338] shadow-[0_4px_14px_rgba(217,83,56,0.25)]"
-                          : "bg-[#f2efe9] border-[rgba(28,27,24,0.1)] text-[#6e6a61] hover:text-[#1c1b18]"
+                          ? "bg-[var(--accent-terracotta)] text-white border-[var(--accent-terracotta)] shadow-[0_4px_14px_rgba(217,83,56,0.25)]"
+                          : "bg-[var(--surface-subtle)] border-[var(--border-hairline)] text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
                       }`}
                     >
                       {st}
@@ -417,7 +472,7 @@ export default function ComplaintsHubSection({
               </div>
             ) : (
               selectedComplaint.ownerNote && (
-                <div className="text-xs text-[#1c1b18] bg-[#fef3c7] p-3.5 rounded-2xl border border-[#f59e0b]/40">
+                <div className="text-xs text-[var(--ink-primary)] bg-[var(--gold-bg)] p-3.5 rounded-2xl border border-[#f59e0b]/40">
                   <strong>Owner Reply:</strong> {selectedComplaint.ownerNote}
                 </div>
               )
@@ -425,10 +480,80 @@ export default function ComplaintsHubSection({
 
             <button
               onClick={() => setSelectedComplaint(null)}
-              className="w-full mt-5 py-2.5 rounded-full bg-[#f2efe9] hover:bg-[#e8e3da] border border-[rgba(28,27,24,0.1)] text-xs font-bold text-[#1c1b18] transition-colors"
+              className="w-full mt-5 py-2.5 rounded-full bg-[var(--surface-subtle)] hover:bg-[var(--surface-hover)] border border-[var(--border-hairline)] text-xs font-bold text-[var(--ink-primary)] transition-colors"
             >
               Done
             </button>
+          </motion.div>
+        </div>
+      )}
+
+      {/* Delete Complaint Confirmation Dialog (Admin / Developer only) */}
+      {isAdmin && deleteTarget && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[var(--surface-scrim)] backdrop-blur-sm">
+          <motion.div
+            initial={{ opacity: 0, scale: 0.94 }}
+            animate={{ opacity: 1, scale: 1 }}
+            role="dialog"
+            aria-modal="true"
+            className="w-full max-w-sm bg-[var(--surface)] border border-[var(--border-hairline)] rounded-3xl p-6 shadow-[var(--shadow-modal)] text-[var(--ink-primary)]"
+          >
+            <div className="flex items-start justify-between gap-2 mb-3">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-2xl bg-[var(--danger-bg)] border border-[var(--accent-terracotta)]/30 flex items-center justify-center text-[var(--danger-ink)]">
+                  <Trash2 className="w-4 h-4" />
+                </div>
+                <div>
+                  <h3 className="text-base font-extrabold text-[var(--ink-primary)]">
+                    Delete Complaint?
+                  </h3>
+                  <p className="text-[11px] text-[var(--ink-muted)]">
+                    Are you sure you want to delete this complaint?
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setDeleteTarget(null)}
+                className="w-7 h-7 rounded-full bg-[var(--surface-subtle)] text-[var(--ink-muted)] flex items-center justify-center"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-3 rounded-2xl bg-[var(--surface-subtle)] border border-[var(--border-hairline)] text-xs mb-4">
+              <div className="font-bold text-[var(--ink-primary)] mb-0.5">
+                {deleteTarget.tenantName} • {deleteTarget.room}
+              </div>
+              <div className="text-[var(--ink-muted)] line-clamp-2">
+                {deleteTarget.description}
+              </div>
+            </div>
+
+            {deleteError && (
+              <div className="mb-3 p-2.5 rounded-xl bg-[var(--danger-bg)] border border-[var(--accent-terracotta)]/35 text-xs font-semibold text-[var(--danger-ink)]">
+                {deleteError}
+              </div>
+            )}
+
+            <div className="flex gap-2.5">
+              <button
+                type="button"
+                disabled={deleting}
+                onClick={() => setDeleteTarget(null)}
+                className="flex-1 py-2.5 rounded-full border border-[var(--border-input)] bg-[var(--surface-subtle)] text-xs font-bold text-[var(--ink-primary)]"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={deleting}
+                onClick={handleConfirmDelete}
+                className="flex-1 py-2.5 rounded-full bg-[var(--accent-terracotta)] hover:bg-[var(--accent-terracotta-hover)] disabled:opacity-60 text-white text-xs font-extrabold shadow-[0_4px_14px_rgba(217,83,56,0.25)]"
+              >
+                {deleting ? "Deleting..." : "Yes, Delete"}
+              </button>
+            </div>
           </motion.div>
         </div>
       )}

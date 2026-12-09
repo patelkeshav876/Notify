@@ -1,5 +1,5 @@
 import { getSupabase } from "./supabase";
-import { isNativeApp } from "./nativeApp";
+import { API_BASE_URL, isNativeApp } from "./nativeApp";
 import { App } from "@capacitor/app";
 import type { PropertyDetails } from "@/components/modals/OwnerRegisterModal";
 import type { Complaint } from "@/components/sections/ComplaintsHubSection";
@@ -35,10 +35,83 @@ export interface MotorState {
   startedBy: string;
 }
 
+export interface MealSlot {
+  menu: string;
+  timing: string;
+  available: boolean;
+}
+
 export interface MessMenu {
   breakfast: string;
   lunch: string;
+  snacks?: string;
   dinner: string;
+  foodCharges?: number;
+  chargesNote?: string;
+  meals?: {
+    breakfast: MealSlot;
+    lunch: MealSlot;
+    snacks: MealSlot;
+    dinner: MealSlot;
+  };
+}
+
+export function normalizeMessMenu(raw?: Partial<MessMenu> | null): MessMenu {
+  const breakfastMenu = raw?.meals?.breakfast?.menu ?? raw?.breakfast ?? "";
+  const lunchMenu = raw?.meals?.lunch?.menu ?? raw?.lunch ?? "";
+  const snacksMenu = raw?.meals?.snacks?.menu ?? raw?.snacks ?? "";
+  const dinnerMenu = raw?.meals?.dinner?.menu ?? raw?.dinner ?? "";
+
+  return {
+    breakfast: breakfastMenu,
+    lunch: lunchMenu,
+    snacks: snacksMenu,
+    dinner: dinnerMenu,
+    foodCharges: raw?.foodCharges ?? 0,
+    chargesNote: raw?.chargesNote || "",
+    meals: {
+      breakfast: {
+        menu: breakfastMenu,
+        timing: raw?.meals?.breakfast?.timing || "8:00 AM - 9:30 AM",
+        available: raw?.meals?.breakfast?.available ?? Boolean(breakfastMenu.trim()),
+      },
+      lunch: {
+        menu: lunchMenu,
+        timing: raw?.meals?.lunch?.timing || "12:30 PM - 2:30 PM",
+        available: raw?.meals?.lunch?.available ?? Boolean(lunchMenu.trim()),
+      },
+      snacks: {
+        menu: snacksMenu,
+        timing: raw?.meals?.snacks?.timing || "5:00 PM - 6:00 PM",
+        available: raw?.meals?.snacks?.available ?? Boolean(snacksMenu.trim()),
+      },
+      dinner: {
+        menu: dinnerMenu,
+        timing: raw?.meals?.dinner?.timing || "8:00 PM - 9:30 PM",
+        available: raw?.meals?.dinner?.available ?? Boolean(dinnerMenu.trim()),
+      },
+    },
+  };
+}
+
+export function getStoredAuthToken(): string {
+  if (typeof window === "undefined") return "";
+  try {
+    return localStorage.getItem("jg_auth_token") || "";
+  } catch {
+    return "";
+  }
+}
+
+export function setStoredAuthToken(token: string | null) {
+  if (typeof window === "undefined") return;
+  try {
+    if (token) {
+      localStorage.setItem("jg_auth_token", token);
+    } else {
+      localStorage.removeItem("jg_auth_token");
+    }
+  } catch {}
 }
 
 export interface EmergencyContact {
@@ -81,6 +154,8 @@ export async function fetchAllFromSupabase(activePropertyId = "default-property"
         waterTiming: p.water_timing,
         upiOrPaymentNote: p.upi_or_payment_note || "",
         houseRules: p.house_rules || "",
+        hasFoodFacility:
+          typeof p.has_food_facility === "boolean" ? p.has_food_facility : undefined,
         motorIsOn: Boolean(p.motor_is_on),
         motorStartedAt: p.motor_started_at || null,
         motorAutoOffMinutes: p.motor_auto_off_minutes || 30,
@@ -132,18 +207,20 @@ export async function fetchAllFromSupabase(activePropertyId = "default-property"
     : null;
 
   const complaints: Complaint[] | null = compRes.data
-    ? compRes.data.map((r) => ({
-        id: r.id,
-        tenantName: r.tenant_name,
-        room: r.room,
-        category: r.category,
-        priority: r.priority as Complaint["priority"],
-        description: r.description,
-        photoUrl: r.photo_url || "",
-        status: r.status as Complaint["status"],
-        createdAt: r.created_at,
-        ownerNote: r.owner_note || "",
-      }))
+    ? compRes.data
+        .filter((r) => !r.deleted_at)
+        .map((r) => ({
+          id: r.id,
+          tenantName: r.tenant_name,
+          room: r.room,
+          category: r.category,
+          priority: r.priority as Complaint["priority"],
+          description: r.description,
+          photoUrl: r.photo_url || "",
+          status: r.status as Complaint["status"],
+          createdAt: r.created_at,
+          ownerNote: r.owner_note || "",
+        }))
     : null;
 
   const documents: DocumentRecord[] | null = docRes.data
@@ -160,21 +237,28 @@ export async function fetchAllFromSupabase(activePropertyId = "default-property"
     : null;
 
   const notices: Notice[] | null = notRes.data
-    ? notRes.data.map((r) => ({
-        id: r.id,
-        title: r.title,
-        message: r.message,
-        priority: r.priority as Notice["priority"],
-        postedAt: r.posted_at,
-      }))
+    ? notRes.data
+        .filter((r) => !r.deleted_at)
+        .map((r) => ({
+          id: r.id,
+          title: r.title,
+          message: r.message,
+          priority: r.priority as Notice["priority"],
+          postedAt: r.posted_at,
+        }))
     : null;
 
   const messMenu: MessMenu | null = messRes.data
-    ? {
+    ? normalizeMessMenu({
         breakfast: messRes.data.breakfast,
         lunch: messRes.data.lunch,
+        snacks: messRes.data.snacks || messRes.data.mess_config?.snacks?.menu || "",
         dinner: messRes.data.dinner,
-      }
+        foodCharges:
+          messRes.data.food_charges ?? messRes.data.mess_config?.foodCharges ?? 0,
+        chargesNote: messRes.data.mess_config?.chargesNote || "",
+        meals: messRes.data.mess_config,
+      })
     : null;
 
   const emergencyContacts: EmergencyContact[] | null =
@@ -277,17 +361,56 @@ export async function createUserInSupabase(user: AppUser) {
 
 export async function savePropertyToSupabase(id: string, details: PropertyDetails) {
   const sb = getSupabase();
-  if (!sb) return;
-  await sb.from("properties").upsert({
-    id,
-    property_name: details.propertyName,
-    house_type: details.houseType,
-    water_source: details.waterSource,
-    water_timing: details.waterTiming,
-    upi_or_payment_note: details.upiOrPaymentNote,
-    house_rules: details.houseRules,
-    updated_at: new Date().toISOString(),
-  });
+  if (sb) {
+    const payload: Record<string, unknown> = {
+      id,
+      property_name: details.propertyName,
+      house_type: details.houseType,
+      water_source: details.waterSource,
+      water_timing: details.waterTiming,
+      upi_or_payment_note: details.upiOrPaymentNote,
+      house_rules: details.houseRules,
+      has_food_facility: Boolean(details.hasFoodFacility),
+      updated_at: new Date().toISOString(),
+    };
+    const { error } = await sb.from("properties").upsert(payload);
+    // Graceful fallback if has_food_facility column wasn't migrated yet
+    if (error && (error.code === "42703" || error.code === "PGRST204")) {
+      delete payload.has_food_facility;
+      await sb.from("properties").upsert(payload);
+    }
+
+    // Conditionally save mess menu ONLY when food facility is enabled
+    if (details.hasFoodFacility && details.messConfig) {
+      await saveMessMenuInSupabase(
+        id,
+        normalizeMessMenu({
+          foodCharges: details.messConfig.foodCharges,
+          chargesNote: details.messConfig.chargesNote,
+          meals: {
+            breakfast: details.messConfig.breakfast,
+            lunch: details.messConfig.lunch,
+            snacks: details.messConfig.snacks,
+            dinner: details.messConfig.dinner,
+          },
+        }),
+        true
+      );
+    }
+  }
+
+  // Also sync validated property & mess condition through backend API
+  try {
+    const token = getStoredAuthToken();
+    await fetch(`${API_BASE_URL}/api/property`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: JSON.stringify({ propertyId: id, ...details }),
+    });
+  } catch {}
 }
 
 export async function updateMotorInSupabase(propertyId: string, motor: MotorState) {
@@ -455,16 +578,144 @@ export async function createNoticeInSupabase(propertyId: string, n: Notice) {
   });
 }
 
-export async function saveMessMenuInSupabase(propertyId: string, menu: MessMenu) {
+export async function saveMessMenuInSupabase(
+  propertyId: string,
+  menu: MessMenu,
+  hasFoodFacility = true
+): Promise<{ ok: boolean; error?: string }> {
+  if (!hasFoodFacility) {
+    return {
+      ok: false,
+      error: "Mess/Food facility is disabled for this property.",
+    };
+  }
   const sb = getSupabase();
-  if (!sb) return;
-  await sb.from("mess_menu").upsert({
+  if (!sb) return { ok: false, error: "Supabase not configured" };
+  const normalized = normalizeMessMenu(menu);
+  const fullPayload = {
     property_id: propertyId,
-    breakfast: menu.breakfast,
-    lunch: menu.lunch,
-    dinner: menu.dinner,
+    breakfast: normalized.breakfast,
+    lunch: normalized.lunch,
+    snacks: normalized.snacks || "",
+    dinner: normalized.dinner,
+    food_charges: normalized.foodCharges || 0,
+    mess_config: {
+      ...normalized.meals,
+      foodCharges: normalized.foodCharges || 0,
+      chargesNote: normalized.chargesNote || "",
+    },
     updated_at: new Date().toISOString(),
-  });
+  };
+  const { error } = await sb.from("mess_menu").upsert(fullPayload);
+  if (error && (error.code === "42703" || error.code === "PGRST204")) {
+    const { error: fallbackErr } = await sb.from("mess_menu").upsert({
+      property_id: propertyId,
+      breakfast: normalized.breakfast,
+      lunch: normalized.lunch,
+      dinner: normalized.dinner,
+      updated_at: new Date().toISOString(),
+    });
+    if (fallbackErr) return { ok: false, error: fallbackErr.message };
+    return { ok: true };
+  }
+  if (error) return { ok: false, error: error.message };
+  return { ok: true };
+}
+
+export async function issueBackendSession(params: {
+  identifier?: string;
+  password?: string;
+  supabaseAccessToken?: string;
+}): Promise<{ ok: boolean; token?: string; user?: AppUser; error?: string }> {
+  try {
+    const res = await fetch(`${API_BASE_URL}/api/auth/session`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(params),
+    });
+    const data = await res.json();
+    if (res.ok && data.ok && data.token) {
+      setStoredAuthToken(data.token);
+      return { ok: true, token: data.token, user: data.user };
+    }
+    return { ok: false, error: data.error || "Authentication failed" };
+  } catch (err: unknown) {
+    return { ok: false, error: (err as Error).message || "Network error" };
+  }
+}
+
+async function resolveAuthToken(): Promise<string> {
+  const existing = getStoredAuthToken();
+  if (existing) return existing;
+  const sb = getSupabase();
+  if (sb) {
+    try {
+      const { data } = await sb.auth.getSession();
+      const accessToken = data?.session?.access_token;
+      if (accessToken) return accessToken;
+    } catch {}
+  }
+  return "";
+}
+
+export async function deleteComplaintViaApi(
+  id: string
+): Promise<{ ok: boolean; error?: string }> {
+  const token = await resolveAuthToken();
+  if (!token) {
+    return {
+      ok: false,
+      error: "Please log in again as Developer/Admin to authorize deletion.",
+    };
+  }
+  try {
+    const res = await fetch(
+      `${API_BASE_URL}/api/complaints/${encodeURIComponent(id)}`,
+      {
+        method: "DELETE",
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      }
+    );
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      return { ok: false, error: data.error || `Delete failed (${res.status})` };
+    }
+    return { ok: true };
+  } catch (err: unknown) {
+    return { ok: false, error: (err as Error).message || "Failed to delete complaint" };
+  }
+}
+
+export async function deleteNoticeViaApi(
+  id: string
+): Promise<{ ok: boolean; error?: string }> {
+  const token = await resolveAuthToken();
+  if (!token) {
+    return {
+      ok: false,
+      error: "Please log in again as Developer/Admin to authorize deletion.",
+    };
+  }
+  try {
+    const res = await fetch(
+      `${API_BASE_URL}/api/notices/${encodeURIComponent(id)}`,
+      {
+        method: "DELETE",
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      }
+    );
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      return { ok: false, error: data.error || `Delete failed (${res.status})` };
+    }
+    return { ok: true };
+  } catch (err: unknown) {
+    return { ok: false, error: (err as Error).message || "Failed to delete notice" };
+  }
 }
 
 export async function saveEmergencyContactsInSupabase(
@@ -624,6 +875,15 @@ export async function syncGoogleAuthUser(): Promise<AppUser | null> {
   const cleanEmail = authUser.email.trim().toLowerCase();
   const isDevEmail = cleanEmail === DEVELOPER_EMAIL;
 
+  // Exchange OAuth JWT for fast signed backend session token
+  try {
+    const { data: sessionData } = await sb.auth.getSession();
+    const accessToken = sessionData?.session?.access_token;
+    if (accessToken) {
+      await issueBackendSession({ supabaseAccessToken: accessToken });
+    }
+  } catch {}
+
   // Check if Developer already assigned this Gmail as 'admin' or 'developer'
   const { data: existing } = await sb
     .from("app_users")
@@ -703,6 +963,7 @@ export async function syncGoogleAuthUser(): Promise<AppUser | null> {
 }
 
 export async function signOutSupabase() {
+  setStoredAuthToken(null);
   const sb = getSupabase();
   if (!sb) return;
   await sb.auth.signOut().catch(() => {});

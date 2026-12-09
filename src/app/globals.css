@@ -4,26 +4,80 @@
 
 :root {
   --background: #f7f4ef;
+  --bg-gradient: linear-gradient(180deg, #faf8f4 0%, #f4efe6 100%);
+  --bg-radial-top: rgba(254, 243, 199, 0.65);
+  --bg-radial-side: rgba(125, 148, 126, 0.08);
   --foreground: #1c1b18;
   --surface: #ffffff;
   --surface-subtle: #f2efe9;
+  --surface-hover: #e8e3da;
+  --surface-nav: rgba(255, 255, 255, 0.96);
+  --surface-scrim: rgba(28, 27, 24, 0.35);
   --ink-primary: #1c1b18;
   --ink-muted: #6e6a61;
   --accent-terracotta: #d95338;
+  --accent-terracotta-hover: #c4452b;
   --accent-sage: #7d947e;
-  --accent-gold: #f59e0b;
-  --accent-gold-soft: #fef3c7;
-  --accent-gold-bright: #fde047;
+  --sage-bg: #eef3ee;
+  --sage-ink: #3f5841;
+  --gold-bg: #fef3c7;
+  --gold-ink: #92400e;
+  --gold-bright: #fde047;
+  --danger-bg: rgba(217, 83, 56, 0.12);
+  --danger-ink: #b83b22;
   --border-hairline: rgba(28, 27, 24, 0.1);
+  --border-nav: rgba(28, 27, 24, 0.09);
+  --border-input: rgba(28, 27, 24, 0.12);
+  --shadow-card: 0 4px 16px rgba(28, 27, 24, 0.05);
+  --shadow-nav: 0 6px 20px rgba(28, 27, 24, 0.05);
+  --shadow-modal: 0 16px 48px rgba(28, 27, 24, 0.14);
+  --scrollbar-track: #f4efe6;
+  --scrollbar-thumb: rgba(28, 27, 24, 0.16);
+  color-scheme: light;
+}
+
+html.dark {
+  --background: #11100e;
+  --bg-gradient: linear-gradient(180deg, #161411 0%, #0d0c0a 100%);
+  --bg-radial-top: rgba(217, 83, 56, 0.14);
+  --bg-radial-side: rgba(125, 148, 126, 0.1);
+  --foreground: #f5f2eb;
+  --surface: #1b1916;
+  --surface-subtle: #26231e;
+  --surface-hover: #302c25;
+  --surface-nav: rgba(27, 25, 22, 0.95);
+  --surface-scrim: rgba(0, 0, 0, 0.65);
+  --ink-primary: #f5f2eb;
+  --ink-muted: #a8a298;
+  --accent-terracotta: #e5654b;
+  --accent-terracotta-hover: #d95338;
+  --accent-sage: #7d947e;
+  --sage-bg: rgba(125, 148, 126, 0.2);
+  --sage-ink: #c1d4c2;
+  --gold-bg: rgba(245, 158, 11, 0.18);
+  --gold-ink: #fde68a;
+  --gold-bright: #f59e0b;
+  --danger-bg: rgba(229, 101, 75, 0.22);
+  --danger-ink: #fda4af;
+  --border-hairline: rgba(245, 242, 235, 0.12);
+  --border-nav: rgba(245, 242, 235, 0.11);
+  --border-input: rgba(245, 242, 235, 0.16);
+  --shadow-card: 0 6px 24px rgba(0, 0, 0, 0.35);
+  --shadow-nav: 0 8px 28px rgba(0, 0, 0, 0.45);
+  --shadow-modal: 0 20px 54px rgba(0, 0, 0, 0.6);
+  --scrollbar-track: #141310;
+  --scrollbar-thumb: rgba(245, 242, 235, 0.18);
+  color-scheme: dark;
 }
 
 body {
   color: var(--ink-primary);
   background-color: var(--background);
-  background-image: linear-gradient(180deg, #faf8f4 0%, #f4efe6 100%);
+  background-image: var(--bg-gradient);
   background-attachment: fixed;
   letter-spacing: -0.015em;
   overflow-x: hidden;
+  transition: background-color 0.25s ease, color 0.25s ease;
 }
 
 /* Lenis Recommended CSS */
@@ -47,29 +101,37 @@ html.lenis, html.lenis body {
   pointer-events: none;
 }
 
-/* Warm Editorial Daylight Canvas */
+/* Warm Editorial Daylight / Dark Canvas */
 .bg-editorial-cream {
-  background-color: #f7f4ef;
+  background-color: var(--background);
   background-image:
-    radial-gradient(ellipse 75% 45% at 50% -8%, rgba(254, 243, 199, 0.65), transparent),
-    radial-gradient(ellipse 45% 35% at 90% 25%, rgba(125, 148, 126, 0.08), transparent),
-    linear-gradient(180deg, #faf8f4 0%, #f4efe6 100%);
+    radial-gradient(ellipse 75% 45% at 50% -8%, var(--bg-radial-top), transparent),
+    radial-gradient(ellipse 45% 35% at 90% 25%, var(--bg-radial-side), transparent),
+    var(--bg-gradient);
 }
 
 /* Tactile Editorial Controls */
 .editorial-input {
-  background-color: #f2efe9;
-  color: #1c1b18;
-  border: 1.5px solid rgba(28, 27, 24, 0.12);
+  background-color: var(--surface-subtle);
+  color: var(--ink-primary);
+  border: 1.5px solid var(--border-input);
   border-radius: 12px;
-  transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+  transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease, color 0.2s ease;
 }
 
 .editorial-input:focus {
   outline: none;
-  background-color: #ffffff;
-  border-color: #d95338;
-  box-shadow: 0 0 0 3px rgba(217, 83, 56, 0.12);
+  background-color: var(--surface);
+  border-color: var(--accent-terracotta);
+  box-shadow: 0 0 0 3px rgba(217, 83, 56, 0.16);
+}
+
+.editorial-card {
+  background-color: var(--surface);
+  color: var(--ink-primary);
+  border: 1px solid var(--border-hairline);
+  box-shadow: var(--shadow-card);
+  transition: background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
 }
 
 /* Custom Warm Scrollbar */
@@ -79,11 +141,11 @@ html.lenis, html.lenis body {
 }
 
 ::-webkit-scrollbar-track {
-  background: #f4efe6;
+  background: var(--scrollbar-track);
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(28, 27, 24, 0.16);
+  background: var(--scrollbar-thumb);
   border-radius: 9999px;
 }
 

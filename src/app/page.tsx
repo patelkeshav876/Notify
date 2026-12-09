@@ -8,7 +8,10 @@ import IdentityVaultSection, { DocumentRecord } from "@/components/sections/Iden
 import NoticeTickerSection, { Notice } from "@/components/sections/NoticeTickerSection";
 import HostelEssentialsSection from "@/components/sections/HostelEssentialsSection";
 import DeveloperPanel from "@/components/sections/DeveloperPanel";
-import OwnerRegisterModal, { PropertyDetails } from "@/components/modals/OwnerRegisterModal";
+import OwnerRegisterModal, {
+  createDefaultMessConfig,
+  type PropertyDetails,
+} from "@/components/modals/OwnerRegisterModal";
 import AuthModal from "@/components/auth/AuthModal";
 import { TracingBeam } from "@/components/ui/TracingBeam";
 import { SoundFx, formatDate } from "@/lib/utils";
@@ -22,6 +25,7 @@ import {
   updateMotorInSupabase,
   createComplaintInSupabase,
   updateComplaintInSupabase,
+  deleteComplaintViaApi,
   createTenantInSupabase,
   deleteTenantInSupabase,
   updateTenantInSupabase,
@@ -29,6 +33,7 @@ import {
   createDocumentInSupabase,
   verifyDocumentInSupabase,
   createNoticeInSupabase,
+  deleteNoticeViaApi,
   saveMessMenuInSupabase,
   saveEmergencyContactsInSupabase,
   createLeaveRequestInSupabase,
@@ -37,6 +42,8 @@ import {
   syncGoogleAuthUser,
   listenForNativeGoogleCallback,
   signOutSupabase,
+  issueBackendSession,
+  normalizeMessMenu,
   type AppUser,
   type HostelProperty,
   type UserRole,
@@ -97,6 +104,7 @@ export default function Home() {
       waterTiming: "Subah 7:00 AM & Shaam 6:30 PM",
       upiOrPaymentNote: "owner@upi",
       houseRules: "Main gate raat 10:30 PM band hoga • Safai rakhein",
+      hasFoodFacility: true,
     },
   ]);
   const [activePropertyId, setActivePropertyId] = useState("default-property");
@@ -248,12 +256,16 @@ export default function Home() {
     },
   ]);
 
-  // Hostel Mess Menu & Leave Requests
-  const [messMenu, setMessMenu] = useState<MessMenu>({
-    breakfast: "आलू पराठा + दही + चाय",
-    lunch: "दाल तड़का + चावल + 4 रोटी + सब्ज़ी",
-    dinner: "पनीर बटर मसाला + रोटी + सलाद",
-  });
+  // Hostel Mess Menu & Leave Requests (normalized with Breakfast, Lunch, Evening Snacks, Dinner)
+  const [messMenu, setMessMenu] = useState<MessMenu>(() =>
+    normalizeMessMenu({
+      breakfast: "आलू पराठा + दही + चाय",
+      lunch: "दाल तड़का + चावल + 4 रोटी + सब्ज़ी",
+      snacks: "समोसा / पोहा + चाय",
+      dinner: "पनीर बटर मसाला + रोटी + सलाद",
+      foodCharges: 0,
+    })
+  );
 
   const [leaveRequests, setLeaveRequests] = useState<LeaveRequest[]>([
     {
@@ -346,7 +358,9 @@ export default function Home() {
       localStorage.removeItem("jg_logged_user");
       signOutSupabase();
       setCurrentUser(null);
+      setIsPropertyModalOpen(false);
       window.dispatchEvent(new Event("jg-auth-sync"));
+      window.scrollTo({ top: 0, behavior: "smooth" });
       triggerToast("लॉगआउट हो गया", "अब आप Resident व्यू में हैं।", "info");
     };
 
@@ -402,7 +416,21 @@ export default function Home() {
       try {
         const data = await fetchAllFromSupabase(activePropertyId);
         if (data) {
-          if (data.properties && data.properties.length > 0) setProperties(data.properties);
+          if (data.properties && data.properties.length > 0) {
+            setProperties((prevProps) =>
+              data.properties!.map((dp) => {
+                const existing = prevProps.find((p) => p.id === dp.id);
+                return {
+                  ...dp,
+                  hasFoodFacility:
+                    typeof dp.hasFoodFacility === "boolean"
+                      ? dp.hasFoodFacility
+                      : existing?.hasFoodFacility ?? dp.id === "default-property",
+                  messConfig: existing?.messConfig,
+                };
+              })
+            );
+          }
           if (data.users && data.users.length > 0) setUsers(data.users);
           if (data.motor) {
             const prev = lastMotorSyncRef.current;
@@ -432,7 +460,11 @@ export default function Home() {
           if (data.complaints) setComplaints(data.complaints);
           if (data.documents) setDocuments(data.documents);
           if (data.notices) setNotices(data.notices);
-          if (data.messMenu) setMessMenu(data.messMenu);
+          if (data.messMenu) {
+            setMessMenu(data.messMenu);
+          } else {
+            setMessMenu(normalizeMessMenu(null));
+          }
           if (data.emergencyContacts) setEmergencyContacts(data.emergencyContacts);
           if (data.leaveRequests) setLeaveRequests(data.leaveRequests);
         }
@@ -498,6 +530,9 @@ export default function Home() {
 
     if (!matched) return false;
 
+    // Issue signed server session token for protected admin/developer actions
+    issueBackendSession({ identifier, password: cleanPass }).catch(() => {});
+
     setCurrentUser(matched);
     if (matched.propertyId) setActivePropertyId(matched.propertyId);
     localStorage.setItem("jg_logged_user", JSON.stringify(matched));
@@ -545,12 +580,30 @@ export default function Home() {
 
   // Developer Actions: Add Hostel & Create Admin
   const handleAddHostel = (details: PropertyDetails) => {
+    const newId = "prop-" + Date.now();
     const newProp: HostelProperty = {
-      id: "prop-" + Date.now(),
+      id: newId,
       ...details,
+      hasFoodFacility: Boolean(details.hasFoodFacility),
     };
     setProperties([...properties, newProp]);
     setActivePropertyId(newProp.id);
+    if (details.hasFoodFacility && details.messConfig) {
+      setMessMenu(
+        normalizeMessMenu({
+          foodCharges: details.messConfig.foodCharges,
+          chargesNote: details.messConfig.chargesNote,
+          meals: {
+            breakfast: details.messConfig.breakfast,
+            lunch: details.messConfig.lunch,
+            snacks: details.messConfig.snacks,
+            dinner: details.messConfig.dinner,
+          },
+        })
+      );
+    } else {
+      setMessMenu(normalizeMessMenu(null));
+    }
     savePropertyToSupabase(newProp.id, details).catch(() => {});
     SoundFx.ping();
     triggerToast("Naya Hostel Add Ho Gaya!", details.propertyName, "info");
@@ -617,8 +670,31 @@ export default function Home() {
   // Save Property Info
   const handleSaveProperty = async (details: PropertyDetails) => {
     setProperties(
-      properties.map((p) => (p.id === activePropertyId ? { ...p, ...details } : p))
+      properties.map((p) =>
+        p.id === activePropertyId
+          ? {
+              ...p,
+              ...details,
+              hasFoodFacility: Boolean(details.hasFoodFacility),
+              messConfig: details.hasFoodFacility ? details.messConfig : p.messConfig,
+            }
+          : p
+      )
     );
+    if (details.hasFoodFacility && details.messConfig) {
+      setMessMenu(
+        normalizeMessMenu({
+          foodCharges: details.messConfig.foodCharges,
+          chargesNote: details.messConfig.chargesNote,
+          meals: {
+            breakfast: details.messConfig.breakfast,
+            lunch: details.messConfig.lunch,
+            snacks: details.messConfig.snacks,
+            dinner: details.messConfig.dinner,
+          },
+        })
+      );
+    }
     savePropertyToSupabase(activePropertyId, details).catch(() => {});
     SoundFx.ping();
     triggerToast("🏠 Property Info Save Ho Gayi", details.propertyName, "info");
@@ -738,6 +814,23 @@ export default function Home() {
     );
   };
 
+  const handleDeleteComplaint = async (
+    id: string
+  ): Promise<{ ok: boolean; error?: string }> => {
+    if (role !== "admin" && role !== "developer") {
+      return { ok: false, error: "Unauthorized: Only Admin or Developer can delete." };
+    }
+    const res = await deleteComplaintViaApi(id);
+    if (res.ok) {
+      setComplaints((prev) => prev.filter((c) => c.id !== id));
+      SoundFx.ping();
+      triggerToast("Complaint Deleted", "शिकायत सफलतापूर्वक हटा दी गई।", "info");
+      return { ok: true };
+    }
+    triggerToast("Delete Failed", res.error || "Could not delete complaint.", "alarm");
+    return { ok: false, error: res.error };
+  };
+
   // Rent & Electricity Schedule
   const handleUpdateTenantSchedule = (id: string, updates: Partial<Tenant>) => {
     setTenants(tenants.map((t) => (t.id === id ? { ...t, ...updates } : t)));
@@ -780,7 +873,7 @@ export default function Home() {
 
   const handleRunDailyReminders = async () => {
     try {
-      const res = await fetch("/api/reminders/daily", {
+      const res = await fetch(`${API_BASE_URL}/api/reminders/daily`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ tenants }),
@@ -847,8 +940,34 @@ export default function Home() {
 
   // Mess Menu & Leave Requests
   const handleSaveMessMenu = (menu: MessMenu) => {
-    setMessMenu(menu);
-    saveMessMenuInSupabase(activePropertyId, menu).catch(() => {});
+    if (!activeProperty.hasFoodFacility) {
+      triggerToast(
+        "Mess Disabled",
+        "पहले Property Info में जाकर 'Food/Mess Facility: Yes' चुनें।",
+        "alarm"
+      );
+      return;
+    }
+    const normalized = normalizeMessMenu(menu);
+    setMessMenu(normalized);
+    setProperties(
+      properties.map((p) =>
+        p.id === activePropertyId
+          ? {
+              ...p,
+              messConfig: {
+                breakfast: normalized.meals!.breakfast,
+                lunch: normalized.meals!.lunch,
+                snacks: normalized.meals!.snacks,
+                dinner: normalized.meals!.dinner,
+                foodCharges: normalized.foodCharges || 0,
+                chargesNote: normalized.chargesNote || "",
+              },
+            }
+          : p
+      )
+    );
+    saveMessMenuInSupabase(activePropertyId, normalized, true).catch(() => {});
     SoundFx.ping();
     triggerToast("🍲 मेन्यू अपडेट हो गया", "सभी स्टूडेंट्स को नया मेन्यू दिख रहा है।", "info");
   };
@@ -903,6 +1022,23 @@ export default function Home() {
     triggerServerPush(`📢 ${title}`, message, "notice-broadcast");
   };
 
+  const handleDeleteNotice = async (
+    id: string
+  ): Promise<{ ok: boolean; error?: string }> => {
+    if (role !== "admin" && role !== "developer") {
+      return { ok: false, error: "Unauthorized: Only Admin or Developer can delete." };
+    }
+    const res = await deleteNoticeViaApi(id);
+    if (res.ok) {
+      setNotices((prev) => prev.filter((n) => n.id !== id));
+      SoundFx.ping();
+      triggerToast("Notice Deleted", "सूचना सफलतापूर्वक हटा दी गई।", "info");
+      return { ok: true };
+    }
+    triggerToast("Delete Failed", res.error || "Could not delete notice.", "alarm");
+    return { ok: false, error: res.error };
+  };
+
   const openTicketsCount = complaints.filter((c) => c.status !== "Resolved").length;
   const pendingRentCount = tenants.filter((t) => t.paymentStatus === "Pending").length;
 
@@ -915,12 +1051,12 @@ export default function Home() {
             initial={{ opacity: 0, y: -60, x: "-50%" }}
             animate={{ opacity: 1, y: 0, x: "-50%" }}
             exit={{ opacity: 0, y: -60, x: "-50%" }}
-            className={`fixed top-20 left-1/2 z-50 px-5 py-3.5 rounded-full shadow-[0_8px_28px_rgba(28,27,24,0.12)] backdrop-blur-xl border flex items-center gap-3 max-w-md w-[92%] ${
+            className={`fixed top-20 left-1/2 z-50 px-5 py-3.5 rounded-full shadow-[var(--shadow-modal)] backdrop-blur-xl border flex items-center gap-3 max-w-md w-[92%] ${
               toast.type === "alarm"
-                ? "bg-[#d95338] text-white border-[#d95338]"
+                ? "bg-[var(--accent-terracotta)] text-white border-[var(--accent-terracotta)]"
                 : toast.type === "water"
-                ? "bg-[#fef3c7] text-[#1c1b18] border-[#f59e0b]/45"
-                : "bg-[#ffffff] text-[#1c1b18] border-[rgba(28,27,24,0.12)]"
+                ? "bg-[var(--gold-bg)] text-[var(--ink-primary)] border-[#f59e0b]/45"
+                : "bg-[var(--surface)] text-[var(--ink-primary)] border-[var(--border-hairline)]"
             }`}
           >
             <span className="text-xl">
@@ -956,6 +1092,9 @@ export default function Home() {
           openTicketsCount={openTicketsCount}
           pendingRentCount={pendingRentCount}
           propertyProfile={activeProperty}
+          properties={properties}
+          activePropertyId={activePropertyId}
+          onSelectProperty={setActivePropertyId}
           onOpenPropertySetup={() => setIsPropertyModalOpen(true)}
           pushEnabled={pushEnabled}
           subscriberCount={subscriberCount}
@@ -967,6 +1106,7 @@ export default function Home() {
           role={role}
           onAddComplaint={handleAddComplaint}
           onUpdateStatus={handleUpdateComplaintStatus}
+          onDeleteComplaint={handleDeleteComplaint}
         />
 
         <RentMeterSection
@@ -995,6 +1135,7 @@ export default function Home() {
         <HostelEssentialsSection
           role={role}
           currentUserName={currentUser?.name}
+          hasFoodFacility={Boolean(activeProperty.hasFoodFacility)}
           messMenu={messMenu}
           emergencyContacts={emergencyContacts}
           leaveRequests={leaveRequests}
@@ -1008,6 +1149,7 @@ export default function Home() {
           notices={notices}
           role={role}
           onAddNotice={handleAddNotice}
+          onDeleteNotice={handleDeleteNotice}
         />
       </TracingBeam>
 
@@ -1024,12 +1166,20 @@ export default function Home() {
       <OwnerRegisterModal
         isOpen={isPropertyModalOpen}
         onClose={() => setIsPropertyModalOpen(false)}
-        initialData={activeProperty}
+        initialData={{
+          ...activeProperty,
+          messConfig:
+            activeProperty.messConfig || {
+              ...(normalizeMessMenu(messMenu).meals || createDefaultMessConfig()),
+              foodCharges: messMenu.foodCharges || 0,
+              chargesNote: messMenu.chargesNote || "",
+            },
+        }}
         onSave={handleSaveProperty}
       />
 
       {/* Footer */}
-      <footer className="py-10 border-t border-[rgba(28,27,24,0.1)] text-center text-xs font-mono text-[#6e6a61]">
+      <footer className="py-10 border-t border-[var(--border-hairline)] text-center text-xs font-mono text-[var(--ink-muted)]">
         <p>JalGriha • Ghar aur Hostel Management App</p>
       </footer>
     </main>
