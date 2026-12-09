@@ -18,6 +18,7 @@ module.exports = {
           "sans-serif",
         ],
         mono: ["var(--font-mono)", "monospace"],
+        chalk: ["var(--font-chalk)", "cursive", "sans-serif"],
       },
       colors: {
         background: "#f7f4ef",

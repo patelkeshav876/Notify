@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Nunito, JetBrains_Mono } from "next/font/google";
+import { Nunito, JetBrains_Mono, Kalam } from "next/font/google";
 import "./globals.css";
 import SmoothScroll from "@/components/providers/SmoothScroll";
 import Navbar from "@/components/navigation/Navbar";
@@ -14,6 +14,12 @@ const jetbrainsMono = JetBrains_Mono({
   subsets: ["latin"],
   variable: "--font-mono",
   weight: ["400", "500", "600", "700"],
+});
+
+const kalam = Kalam({
+  subsets: ["devanagari", "latin"],
+  variable: "--font-chalk",
+  weight: ["400", "700"],
 });
 
 export const metadata: Metadata = {
@@ -43,7 +49,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${nunito.variable} ${jetbrainsMono.variable}`}
+      className={`${nunito.variable} ${jetbrainsMono.variable} ${kalam.variable}`}
       suppressHydrationWarning
     >
       <head>

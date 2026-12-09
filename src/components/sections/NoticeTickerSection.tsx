@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { motion } from "framer-motion";
 import { AceternityCard } from "../ui/AceternityCard";
 import AnimatedIcon from "../ui/AnimatedIcon";
+import SuvicharBlackboard from "../ui/SuvicharBlackboard";
 import { formatDate } from "@/lib/utils";
 import { Megaphone, Plus, Trash2, X } from "lucide-react";
 import type { UserRole } from "@/lib/dbSync";
@@ -97,6 +98,9 @@ export default function NoticeTickerSection({
           </motion.button>
         )}
       </div>
+
+      {/* Society Style Daily Suvichar Chalkboard */}
+      <SuvicharBlackboard isAdmin={isAdmin} />
 
       {notices.length === 0 ? (
         <div className="p-8 rounded-3xl border border-[var(--border-hairline)] bg-[var(--surface)] shadow-[var(--shadow-card)] flex flex-col items-center justify-center text-center gap-3">
