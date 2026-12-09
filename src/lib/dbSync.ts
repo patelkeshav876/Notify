@@ -359,6 +359,22 @@ export async function createUserInSupabase(user: AppUser) {
   });
 }
 
+export async function updateUserProfileInSupabase(
+  id: string,
+  patch: { name?: string; phone?: string; room?: string }
+) {
+  const sb = getSupabase();
+  if (!sb || !id) return;
+  await sb
+    .from("app_users")
+    .update({
+      ...(patch.name !== undefined ? { name: patch.name } : {}),
+      ...(patch.phone !== undefined ? { phone: patch.phone } : {}),
+      ...(patch.room !== undefined ? { room: patch.room } : {}),
+    })
+    .eq("id", id);
+}
+
 export async function savePropertyToSupabase(id: string, details: PropertyDetails) {
   const sb = getSupabase();
   if (sb) {

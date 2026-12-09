@@ -22,6 +22,7 @@ import {
   fetchAllFromSupabase,
   loginWithSupabase,
   createUserInSupabase,
+  updateUserProfileInSupabase,
   savePropertyToSupabase,
   updateMotorInSupabase,
   createComplaintInSupabase,
@@ -374,6 +375,68 @@ export default function Home() {
       window.removeEventListener("jg-logout", onLogout);
     };
   }, []);
+
+  // Sync compact property + push status metadata for Navbar Quick Account Card
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        "jg_account_meta",
+        JSON.stringify({
+          propertyName: activeProperty?.propertyName || "",
+          houseType: activeProperty?.houseType || "",
+          pushEnabled,
+        })
+      );
+      window.dispatchEvent(new Event("jg-account-meta-sync"));
+    } catch {}
+  }, [activeProperty?.propertyName, activeProperty?.houseType, pushEnabled]);
+
+  // Listen to Quick Account Card profile updates and alert opt-in
+  useEffect(() => {
+    const onProfileUpdate = (e: Event) => {
+      const detail = (
+        e as CustomEvent<{ name?: string; phone?: string; room?: string }>
+      ).detail;
+      if (!detail || !currentUser) return;
+      const cleanName = (detail.name ?? currentUser.name).trim();
+      if (!cleanName) return;
+      const nextPhone = (detail.phone ?? currentUser.phone).trim();
+      const nextRoom = (detail.room ?? currentUser.room ?? "").trim();
+
+      const updated: AppUser = {
+        ...currentUser,
+        name: cleanName,
+        phone: nextPhone,
+        room: nextRoom,
+      };
+      setCurrentUser(updated);
+      setUsers((prev) =>
+        prev.map((u) => (u.id === updated.id ? { ...u, name: cleanName, phone: nextPhone, room: nextRoom } : u))
+      );
+      try {
+        localStorage.setItem("jg_logged_user", JSON.stringify(updated));
+      } catch {}
+      window.dispatchEvent(new Event("jg-auth-sync"));
+      updateUserProfileInSupabase(updated.id, {
+        name: cleanName,
+        phone: nextPhone,
+        room: nextRoom,
+      }).catch(() => {});
+      SoundFx.ping();
+      triggerToast("प्रोफ़ाइल अपडेट हो गई ✓", `${cleanName}${nextRoom ? ` • ${nextRoom}` : ""}`, "info");
+    };
+
+    const onTriggerPush = () => {
+      handleEnablePush();
+    };
+
+    window.addEventListener("jg-update-profile", onProfileUpdate);
+    window.addEventListener("jg-enable-push", onTriggerPush);
+    return () => {
+      window.removeEventListener("jg-update-profile", onProfileUpdate);
+      window.removeEventListener("jg-enable-push", onTriggerPush);
+    };
+  }, [currentUser, role]);
 
   // Persist all changes to localStorage so restarting the app never erases data
   useEffect(() => {
